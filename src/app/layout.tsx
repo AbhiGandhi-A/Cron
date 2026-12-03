@@ -6,7 +6,7 @@ import { SITE_NAME, PROD_URL } from "@/lib/site";
 const BRAND_COLOR = "#2563eb";
 const SITE_URL = PROD_URL;
 
-const TITLE = `${SITE_NAME} - Free Online Cron Job Scheduler, API Tester and Webhook Monitor`;
+const TITLE = `${SITE_NAME} | Free Cron Job Scheduler, API Tester & Webhook Monitor`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -15,34 +15,20 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Cron jobs, cronjobs, cronjob free — schedule HTTP cron jobs online free with CronJob.site. Create, run and monitor cron jobs, webhook test URLs, API tests and uptime checks from one dashboard.",
+    "Schedule HTTP cron jobs, test APIs, monitor webhooks, and check uptime with CronJob.site. Create scheduled requests, verify responses, and manage developer workflows in one dashboard.",
   applicationName: SITE_NAME,
   generator: "Next.js",
   referrer: "strict-origin-when-cross-origin",
   keywords: [
-    "cron",
-    "cron jobs",
-    "cronjobs",
-    "cronjob",
-    "cron job",
-    "cron job free",
-    "cronjobfree",
     "cron job scheduler",
-    "cron scheduler",
-    "free cron job",
-    "online cron job",
-    "free cron scheduler",
-    "scheduled tasks",
+    "online cron jobs",
+    "HTTP cron jobs",
+    "API tester",
     "webhook tester",
-    "webhook monitor",
-    "api tester",
-    "cron monitoring",
-    "job scheduler",
-    "cron job saas",
-    "self-hosted cron",
-    "abhi gandhi",
-    "abhi gandhi developer",
-    "built by abhi gandhi",
+    "webhook monitoring",
+    "uptime monitoring",
+    "temporary email",
+    "disposable email address",
   ],
   authors: [{ name: "Abhi Gandhi", url: SITE_URL }],
   creator: "Abhi Gandhi",
@@ -67,7 +53,7 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: TITLE,
     description:
-      "Schedule free online cron jobs with CronJob.site. Cron job scheduler, API tester, webhook monitoring and uptime checks in one dashboard.",
+      "Schedule HTTP cron jobs, test APIs, monitor webhooks, and check uptime with CronJob.site.",
     images: [
       {
         url: "/opengraph-image.png",
@@ -82,7 +68,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: TITLE,
     description:
-      "Free online cron job scheduler and monitoring. Schedule cron jobs, test APIs and monitor webhooks with CronJob.site.",
+      "Schedule HTTP cron jobs, test APIs, monitor webhooks, and check uptime with CronJob.site.",
     images: ["/opengraph-image.png"],
   },
   icons: {
@@ -120,11 +106,6 @@ const structuredData = {
       name: SITE_NAME,
       alternateName: "cronjobs.site",
       url: SITE_URL,
-      potentialAction: {
-        "@type": "SearchAction",
-        target: `${SITE_URL}/auth/register`,
-        "query-input": "required name=search_term_string",
-      },
     },
     {
       "@type": "SoftwareApplication",
@@ -161,7 +142,6 @@ export default function RootLayout({
           content="DBhmTd_4mP-WuudhZQY3IdCmE8cioysxJUbsBPxxkSM"
         />
         <meta name="author" content="Abhi Gandhi" />
-        <meta name="google" content="nositelinkssearchbox" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

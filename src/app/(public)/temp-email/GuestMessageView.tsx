@@ -17,8 +17,28 @@ type BodyView = "html" | "text";
 // app. Links open in a new tab through the base target.
 const EMAIL_FRAME_SANDBOX = "allow-popups allow-popups-to-escape-sandbox";
 
+function decodeQuotedPrintable(value: string): string {
+  if ((value.match(/=[\da-f]{2}/gi)?.length ?? 0) < 2) return value;
+
+  const source = value.replace(/=(?:\r\n|\n)/g, "");
+  const bytes: number[] = [];
+  for (let index = 0; index < source.length;) {
+    const hex = source.slice(index + 1, index + 3);
+    if (source[index] === "=" && /^[\da-f]{2}$/i.test(hex)) {
+      bytes.push(Number.parseInt(hex, 16));
+      index += 3;
+    } else {
+      const codePoint = source.codePointAt(index)!;
+      bytes.push(...new TextEncoder().encode(String.fromCodePoint(codePoint)));
+      index += codePoint > 0xffff ? 2 : 1;
+    }
+  }
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
 function buildEmailDocument(html: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>body{margin:16px;font-family:Arial,Helvetica,sans-serif;color:#111827;line-height:1.5;word-break:break-word}img{max-width:100%;height:auto}</style></head><body>${html}</body></html>`;
+  const decodedHtml = decodeQuotedPrintable(html);
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>body{margin:16px;font-family:Arial,Helvetica,sans-serif;color:#111827;line-height:1.5;word-break:break-word}img{max-width:100%;height:auto}</style></head><body>${decodedHtml}</body></html>`;
 }
 
 export default function GuestMessageView({ messageId, onClose, onDelete }: GuestMessageViewProps) {

@@ -5,7 +5,7 @@ import { SITE_NAME } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "How to contact the Cron Job Free project with questions, feedback or support about the self-hosted cron scheduler and developer tools.",
+    "How to contact the CronJob.site project with questions, feedback or support about the self-hosted cron scheduler and developer tools.",
   alternates: { canonical: "/contact" },
 };
 

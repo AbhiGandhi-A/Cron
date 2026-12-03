@@ -4,7 +4,7 @@ import { SITE_NAME } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "The Cron Job Free privacy policy explains what data the application collects, how it is used and stored, and the rights you have over it.",
+    "The CronJob.site privacy policy explains what data the application collects, how it is used and stored, and the rights you have over it.",
   alternates: { canonical: "/privacy" },
 };
 

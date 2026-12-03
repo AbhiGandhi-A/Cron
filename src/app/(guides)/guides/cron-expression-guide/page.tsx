@@ -54,7 +54,7 @@ export default function CronExpressionGuidePage() {
           Cron expression guide: syntax, special characters and examples
         </h1>
         <p className="mt-4 text-lg text-gray-600 leading-relaxed">
-          A cron expression tells a scheduler when to run a task. Cron Job Free
+          A cron expression tells a scheduler when to run a task. CronJob.site
           uses the standard five-field format, so the same expression you would
           use in a Linux crontab works for your HTTP cron jobs.
         </p>

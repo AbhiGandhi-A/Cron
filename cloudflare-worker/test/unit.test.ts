@@ -12,6 +12,8 @@ import {
   uuid,
 } from "../src/util";
 import { sanitizeHtml, sanitizeFilename, isSafeAttachmentMimeType, sanitizeAttachments } from "../src/security";
+import { parseRawEmail } from "../src/email-parse";
+
 
 describe("util", () => {
   test("generateMailboxId produces 12 lowercase alphanumeric chars", () => {
@@ -68,6 +70,32 @@ describe("util", () => {
     const b = uuid();
     assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     assert.notEqual(a, b);
+  });
+});
+
+describe("email parsing", () => {
+  test("decodes quoted-printable HTML in multipart emails", () => {
+    const parsed = parseRawEmail(
+      [
+        'Content-Type: multipart/alternative; boundary="mail-boundary"',
+        "",
+        "--mail-boundary",
+        "Content-Type: text/plain; charset=UTF-8",
+        "Content-Transfer-Encoding: quoted-printable",
+        "",
+        "Hello=20mail",
+        "--mail-boundary",
+        "Content-Type: text/html; charset=UTF-8",
+        "Content-Transfer-Encoding: quoted-printable",
+        "",
+        '<!doctype html><html><body><table><tr><td style=3D\"padding: 1px\">H=C3=A9llo</td></tr></table></body></html>',
+        "--mail-boundary--",
+      ].join("\r\n")
+    );
+
+    assert.equal(parsed.textBody, "Hello mail");
+    assert.match(parsed.htmlBody || "", /<table><tr><td style="padding: 1px">Héllo<\/td><\/tr><\/table>/);
+    assert.doesNotMatch(parsed.htmlBody || "", /=3D|=C3=A9/);
   });
 });
 

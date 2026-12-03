@@ -4,7 +4,7 @@ import { SITE_NAME } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "The Cron Job Free terms of service describe the conditions of using the self-hosted cron job scheduler and developer tools.",
+    "The CronJob.site terms of service describe the conditions of using the self-hosted cron job scheduler and developer tools.",
   alternates: { canonical: "/terms" },
 };
 

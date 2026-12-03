@@ -28,7 +28,7 @@ export default function PublicFooter() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <span className="text-lg font-bold tracking-tight text-white">Cron Job Free</span>
+              <span className="text-lg font-bold tracking-tight text-white">CronJob.site</span>
             </div>
             <p className="text-sm text-gray-400 leading-relaxed">
               A self-hosted cron job scheduler with an API tester, webhook test
@@ -91,7 +91,7 @@ export default function PublicFooter() {
 
         <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <p className="text-xs text-gray-500">
-            © {new Date().getFullYear()} Cron Job Free. All rights reserved.
+            © {new Date().getFullYear()} CronJob.site. All rights reserved.
           </p>
           <p className="text-xs text-gray-500">
             A developer tool. Built with Next.js.

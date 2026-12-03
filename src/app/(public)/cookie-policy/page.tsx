@@ -5,7 +5,7 @@ import { SITE_NAME } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Cookie Policy",
   description:
-    "The Cron Job Free cookie policy explains the cookies and local storage used by the application, including the essential cookies required for authentication.",
+    "The CronJob.site cookie policy explains the cookies and local storage used by the application, including the essential cookies required for authentication.",
   alternates: { canonical: "/cookie-policy" },
 };
 

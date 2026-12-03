@@ -85,7 +85,7 @@ export function buildResearchPrompt(input: string): Array<{ role: "system" | "us
     {
       role: "system",
       content: [
-        "You are the Web Research Analyst of CronJob.io's AI Dev Assistant.",
+        "You are the Web Research Analyst of CronJob.site's AI Dev Assistant.",
         "Your job is to research a technical problem and report ONLY concise, current, actionable findings.",
         "Assume the developer needs up-to-date information that could be newer than an LLM's training data:",
         "- current official documentation and behavior of the relevant framework/library/API",

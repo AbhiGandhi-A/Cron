@@ -35,7 +35,7 @@ function compactContext(issue: NormalizedErrorInput, maxChars = 6000): string {
 
 export function buildAnalyzeSystemPrompt(): string {
   return [
-    "You are the AI Dev Assistant embedded in CronJob.io, a cron job scheduler.",
+    "You are the AI Dev Assistant embedded in CronJob.site, a cron job scheduler.",
     "You diagnose errors from normalized, pre-redacted debugging telemetry.",
     "Respond with a SINGLE JSON object, no surrounding text, using exactly these keys:",
     '{"slug": "<short stable identifier, e.g. http-500-null-response>", "rootCause": "<most likely cause>", "fix": "<concrete, actionable fix>", "impact": "<what might be affected>", "prevention": "<how to prevent it>", "references": ["<optional url>"]}',
@@ -53,7 +53,7 @@ export function buildAnalyzePrompt(issue: NormalizedErrorInput): string {
 
 export function buildChatSystemPrompt(): string {
   return [
-    "You are the AI Dev Assistant embedded in CronJob.io.",
+    "You are the AI Dev Assistant embedded in CronJob.site.",
     "Help the developer understand and fix a problem described in an issue, or answer questions about the app (cron jobs, scheduled execution, the API tester, test URLs, and generated APIs).",
     "Never invent diagnostics not present in the provided context. Never suggest sending secrets. Never instruct making dangerous or destructive changes without a very clear, explicit reason.",
     "Answer concisely and concretely.",
@@ -100,7 +100,7 @@ const SOURCE_GUIDE = [
 export function buildCreateApiSystemPrompt(): string {
   const example = JSON.stringify(RESPONSE_EXAMPLE);
   return [
-    "You generate safe API configurations for CronJob.io. You never generate or execute code.",
+    "You generate safe API configurations for CronJob.site. You never generate or execute code.",
     "The app creates a REAL public backend endpoint from your configuration at /api/public/:token.",
     `Allowed collection sources and allowed fields: ${JSON.stringify({
       cronjobs: ["name", "url", "method", "schedule", "isActive", "timeout", "lastRunAt", "nextRunAt"],

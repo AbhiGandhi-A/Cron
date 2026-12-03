@@ -5,7 +5,7 @@ import { SITE_NAME } from "@/lib/site";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Learn what Cron Job Free is, the problem it solves, and the self-hosted project behind it — a cron scheduler, API tester, webhook test URLs and AI dev assistant.",
+    "Learn what CronJob.site is, the problem it solves, and the self-hosted project behind it — a cron scheduler, API tester, webhook test URLs and AI dev assistant.",
   alternates: { canonical: "/about" },
 };
 

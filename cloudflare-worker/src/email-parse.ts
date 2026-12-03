@@ -115,7 +115,12 @@ export function parseRawEmail(raw: string): ParsedEmail {
     return extractPlain(body, { textBody: null, htmlBody: null, attachments: [] });
   }
 
-  return extractPlain(body, { textBody: null, htmlBody: null, attachments: [] });
+  const transferEncoding = getHeader(headers, "content-transfer-encoding");
+  return extractPlain(decodeTransferEncoding(body, transferEncoding), {
+    textBody: null,
+    htmlBody: null,
+    attachments: [],
+  });
 }
 
 function getHeader(headers: string, name: string): string {
@@ -134,14 +139,16 @@ function collectPart(part: string, acc: ParsedEmail): void {
   const sepReal = end === -1 ? part.indexOf("\n\n") : end;
   if (end === -1 && sepReal === -1) return;
   const headers = part.slice(0, sepReal);
-  const body = part.slice(sepReal + (end !== -1 ? 4 : 2));
+  const body = part.slice(sepReal + (end !== -1 ? 4 : 2)).replace(/\r?\n$/, "");
   const contentType = getHeader(headers, "content-type") || "";
   const disposition = getHeader(headers, "content-disposition") || "";
+  const transferEncoding = getHeader(headers, "content-transfer-encoding");
+  const decodedBody = decodeTransferEncoding(body, transferEncoding);
 
   if (/^text\/plain/i.test(contentType)) {
-    acc.textBody = acc.textBody ? acc.textBody + "\n" + body : body;
+    acc.textBody = acc.textBody ? acc.textBody + "\n" + decodedBody : decodedBody;
   } else if (/^text\/html/i.test(contentType)) {
-    acc.htmlBody = acc.htmlBody ? acc.htmlBody + "\n" + body : body;
+    acc.htmlBody = acc.htmlBody ? acc.htmlBody + "\n" + decodedBody : decodedBody;
   } else if (/attachment/i.test(disposition) || !/multipart\//i.test(contentType)) {
     const filenameMatch = disposition.match(/filename\s*=\s*"([^"]+)"/i) || disposition.match(/filename\s*=\s*([^\s;]+)/i);
     const filename = filenameMatch ? filenameMatch[1] : "attachment";
@@ -151,6 +158,37 @@ function collectPart(part: string, acc: ParsedEmail): void {
       size: new TextEncoder().encode(body).length,
     });
   }
+}
+
+function decodeTransferEncoding(body: string, encoding: string): string {
+  const normalizedEncoding = encoding.trim().toLowerCase();
+  if (normalizedEncoding === "quoted-printable") {
+    const softLineBreaksRemoved = body.replace(/=(?:\r\n|\n)/g, "");
+    const bytes: number[] = [];
+    for (let index = 0; index < softLineBreaksRemoved.length;) {
+      const hex = softLineBreaksRemoved.slice(index + 1, index + 3);
+      if (softLineBreaksRemoved[index] === "=" && /^[\da-f]{2}$/i.test(hex)) {
+        bytes.push(Number.parseInt(hex, 16));
+        index += 3;
+      } else {
+        const codePoint = softLineBreaksRemoved.codePointAt(index)!;
+        bytes.push(...new TextEncoder().encode(String.fromCodePoint(codePoint)));
+        index += codePoint > 0xffff ? 2 : 1;
+      }
+    }
+    return new TextDecoder().decode(new Uint8Array(bytes));
+  }
+
+  if (normalizedEncoding === "base64") {
+    try {
+      const binary = atob(body.replace(/\s/g, ""));
+      return new TextDecoder().decode(Uint8Array.from(binary, (character) => character.charCodeAt(0)));
+    } catch {
+      return body;
+    }
+  }
+
+  return body;
 }
 
 function extractPlain(body: string, base: ParsedEmail): ParsedEmail {
