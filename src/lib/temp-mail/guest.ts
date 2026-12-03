@@ -4,7 +4,7 @@ import connectDb from "@/lib/mongodb";
 import { TemporaryEmail, TemporaryMailbox } from "@/lib/models";
 import { logError } from "@/lib/security-core";
 import { getEmailReceiver } from "./provider";
-import { isUsingCloudflare } from "./bridge";
+import { createMailbox, deleteMailbox, isUsingCloudflare, workerFetch } from "./bridge";
 import { generateMailboxId, generateMailboxToken, getTempMailDomain, hashMailboxToken } from "./token";
 
 export const GUEST_MAILBOX_TTL_MS = 24 * 60 * 60 * 1000;
@@ -27,7 +27,7 @@ function guestOwnerIdFor(mailboxToken: string): string {
 }
 
 export function isGuestMailAvailable(): boolean {
-  return !isUsingCloudflare() && getEmailReceiver().isConfigured();
+  return isUsingCloudflare() || getEmailReceiver().isConfigured();
 }
 
 export async function readGuestMailboxToken(): Promise<string | null> {
@@ -36,6 +36,17 @@ export async function readGuestMailboxToken(): Promise<string | null> {
 }
 
 export async function createGuestMailbox(): Promise<GuestSession> {
+  if (isUsingCloudflare()) {
+    const mailboxToken = generateMailboxToken();
+    const ownerId = guestOwnerIdFor(mailboxToken);
+    const mailbox = await createMailbox(ownerId, mailboxToken);
+    if (mailbox.mailboxToken !== mailboxToken || !Number.isFinite(mailbox.expiresAt.getTime()) || mailbox.expiresAt.getTime() > Date.now() + GUEST_MAILBOX_TTL_MS) {
+      await deleteMailbox(ownerId);
+      throw new Error("The temporary mail worker does not support guest sessions");
+    }
+    return { ownerId, mailboxToken, publicAddress: mailbox.publicAddress, expiresAt: mailbox.expiresAt };
+  }
+
   await connectDb();
   await expireGuestMailboxes();
 
@@ -71,6 +82,18 @@ export async function resolveGuestSession(): Promise<GuestSession | null> {
   const mailboxToken = await readGuestMailboxToken();
   if (!mailboxToken) return null;
 
+  if (isUsingCloudflare()) {
+    const ownerId = guestOwnerIdFor(mailboxToken);
+    const response = await workerFetch("/api/temp-mail/guest", {
+      method: "POST",
+      body: JSON.stringify({ ownerId, mailboxToken }),
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`temp-mail worker guest lookup failed: ${response.status}`);
+    const data = await response.json() as { mailbox: { publicAddress: string; expiresAt: string } };
+    return { ownerId, mailboxToken, publicAddress: data.mailbox.publicAddress, expiresAt: new Date(data.mailbox.expiresAt) };
+  }
+
   await connectDb();
   const mailbox = await TemporaryMailbox.findOne({
     ownerId: guestOwnerIdFor(mailboxToken),
@@ -92,6 +115,8 @@ export async function resolveGuestSession(): Promise<GuestSession | null> {
 }
 
 export async function deleteGuestMailbox(mailboxToken: string): Promise<boolean> {
+  if (isUsingCloudflare()) return deleteMailbox(guestOwnerIdFor(mailboxToken));
+
   await connectDb();
   const mailbox = await TemporaryMailbox.findOne({
     ownerId: guestOwnerIdFor(mailboxToken),

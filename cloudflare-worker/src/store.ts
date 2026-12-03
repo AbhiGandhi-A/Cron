@@ -23,7 +23,7 @@ export class TempMailStore {
   }
 
   /** Create a mailbox for an owner. Returns a one-time token (only hash stored). */
-  async createMailbox(ownerId: string, existing?: { id: string; publicAddress: string } | null): Promise<{
+  async createMailbox(ownerId: string, existing?: { id: string; publicAddress: string } | null, guestToken?: string): Promise<{
     id: string;
     publicAddress: string;
     mailboxToken: string;
@@ -33,10 +33,11 @@ export class TempMailStore {
     const domain = getDomain(this.env);
     const id = existing?.id || uuid();
     const address = existing?.publicAddress || `${generateMailboxId()}@${domain}`;
-    const token = generateMailboxToken();
+    const token = guestToken || generateMailboxToken();
     const tokenHash = await this.helpers.hashToken(token);
     const createdAt = nowIso();
-    const expiresAt = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000).toISOString();
+    const lifetime = ownerId.startsWith("guest:") ? 24 * 60 * 60 * 1000 : 100 * 365 * 24 * 60 * 60 * 1000;
+    const expiresAt = new Date(Date.now() + lifetime).toISOString();
 
     await this.db
       .prepare(
@@ -54,18 +55,34 @@ export class TempMailStore {
     return { id, publicAddress: address, mailboxToken: token, expiresAt, createdAt };
   }
 
+  private async retireExpiredGuest(row: { id: string; owner_id: string; status: string; expires_at: string }): Promise<boolean> {
+    if (!row.owner_id.startsWith("guest:") || (row.status === ACTIVE && row.expires_at > nowIso())) return false;
+    await this.db.batch([
+      this.db.prepare("UPDATE mailboxes SET status = 'deleted' WHERE id = ?1 AND owner_id = ?2 AND status != 'deleted'").bind(row.id, row.owner_id),
+      this.db.prepare("DELETE FROM emails WHERE mailbox_id = ?1").bind(row.id),
+    ]);
+    return true;
+  }
+
+  async expireStaleMailboxes(): Promise<number> {
+    const rows = await this.db.prepare("SELECT id, owner_id, status, expires_at FROM mailboxes WHERE owner_id LIKE 'guest:%' AND status != 'deleted' AND (status != 'active' OR expires_at <= ?1)")
+      .bind(nowIso()).all<{ id: string; owner_id: string; status: string; expires_at: string }>();
+    for (const row of rows.results || []) await this.retireExpiredGuest(row);
+    return rows.results?.length || 0;
+  }
+
   /** Return the owner's active mailbox, reactivating legacy expired rows. */
   async getActiveMailbox(ownerId: string): Promise<{ id: string; publicAddress: string; expiresAt: string; createdAt: string } | null> {
     const row = await this.db
       .prepare(
-        `SELECT id, public_address, expires_at, created_at, status
+        `SELECT id, owner_id, public_address, expires_at, created_at, status
          FROM mailboxes
          WHERE owner_id = ?1 AND status != 'deleted'
          ORDER BY created_at DESC LIMIT 1`,
       )
       .bind(ownerId)
-      .first<{ id: string; public_address: string; expires_at: string; created_at: string; status: string }>();
-    if (!row) return null;
+      .first<{ id: string; owner_id: string; public_address: string; expires_at: string; created_at: string; status: string }>();
+    if (!row || await this.retireExpiredGuest(row)) return null;
     let expiresAt = row.expires_at;
     if (row.status === EXPIRED) {
       expiresAt = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000).toISOString();
@@ -118,6 +135,7 @@ export class TempMailStore {
       }>();
     if (!row) return null;
     if (ownerId !== undefined && row.owner_id !== ownerId) return null;
+    if (await this.retireExpiredGuest(row)) return null;
     if (row.status === EXPIRED) {
       const reactivatedExpiresAt = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000).toISOString();
       await this.db
@@ -141,12 +159,12 @@ export class TempMailStore {
   async getActiveMailboxByAddress(address: string): Promise<{ id: string; publicAddress: string } | null> {
     const row = await this.db
       .prepare(
-        `SELECT id, public_address, status FROM mailboxes
+        `SELECT id, owner_id, public_address, status, expires_at FROM mailboxes
          WHERE public_address = ?1 AND status != 'deleted' LIMIT 1`,
       )
       .bind(address)
-      .first<{ id: string; public_address: string; status: string }>();
-    if (!row) return null;
+      .first<{ id: string; owner_id: string; public_address: string; status: string; expires_at: string }>();
+    if (!row || await this.retireExpiredGuest(row)) return null;
     if (row.status === EXPIRED) {
       await this.db
         .prepare("UPDATE mailboxes SET status = ?, expires_at = ? WHERE id = ?")
@@ -317,12 +335,12 @@ export class TempMailStore {
     const addr = publicAddress.trim().toLowerCase();
     const row = await this.db
       .prepare(
-        `SELECT id, public_address, status FROM mailboxes
+        `SELECT id, owner_id, public_address, status, expires_at FROM mailboxes
          WHERE owner_id = ?1 AND public_address = ?2 AND status != 'deleted' LIMIT 1`,
       )
       .bind(ownerId, addr)
-      .first<{ id: string; public_address: string; status: string }>();
-    if (!row) return null;
+      .first<{ id: string; owner_id: string; public_address: string; status: string; expires_at: string }>();
+    if (!row || await this.retireExpiredGuest(row)) return null;
     if (row.status === EXPIRED) {
       await this.db
         .prepare("UPDATE mailboxes SET status = ?, expires_at = ? WHERE id = ?")

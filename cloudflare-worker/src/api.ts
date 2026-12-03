@@ -59,8 +59,8 @@ function buildUsageProtectionPayload(
   resource: UsageResourceName | null,
   now: Date = new Date()
 ) {
-  const config = getUsageConfig(env as Record<string, string | undefined>);
-  const snapshot = getUsageSnapshot(env as Record<string, string | undefined>, now);
+  const config = getUsageConfig(env as unknown as Record<string, string | undefined>);
+  const snapshot = getUsageSnapshot(env as unknown as Record<string, string | undefined>, now);
   const resourceEntry = resource ? snapshot.resources[resource] : null;
 
   return {
@@ -102,11 +102,11 @@ export async function handleFetch(request: Request, env: Env, _ctx: ExecutionCon
     return json(401, { error: "Unauthorized" }, request);
   }
   const store = new TempMailStore(env);
-  const config = getUsageConfig(env as Record<string, string | undefined>);
+  const config = getUsageConfig(env as unknown as Record<string, string | undefined>);
   const resourceName = getResourceNameFromPath(path);
 
   if (resourceName && path !== "/api/temp-mail/usage") {
-    const currentState = getUsageSnapshot(env as Record<string, string | undefined>);
+    const currentState = getUsageSnapshot(env as unknown as Record<string, string | undefined>);
     if (currentState.enabled && currentState.status === "blocked") {
       return json(429, {
         error: "TEMP_MAIL_USAGE_LIMIT",
@@ -120,7 +120,7 @@ export async function handleFetch(request: Request, env: Env, _ctx: ExecutionCon
 
   try {
     if (path === "/api/temp-mail/usage" && request.method === "GET") {
-      const snapshot = getUsageSnapshot(env as Record<string, string | undefined>);
+      const snapshot = getUsageSnapshot(env as unknown as Record<string, string | undefined>);
       return json(200, {
         enabled: config.enabled,
         date: snapshot.date,
@@ -128,6 +128,21 @@ export async function handleFetch(request: Request, env: Env, _ctx: ExecutionCon
         resources: snapshot.resources,
         resetsAt: snapshot.resetsAt,
       }, request);
+    }
+
+    // Guest sessions keep their original token, so concurrent inbox requests do not rotate it.
+    if (path === "/api/temp-mail/guest" && request.method === "POST") {
+      const body = await safeJson<{ ownerId?: string; mailboxToken?: string }>(request);
+      const ownerId = body.ownerId || "";
+      const mailboxToken = body.mailboxToken || "";
+      if (!ownerId.startsWith("guest:") || !/^[0-9a-f]{64}$/.test(mailboxToken)) {
+        return json(404, { error: "Mailbox not found" }, request);
+      }
+      const active = await store.getActiveMailbox(ownerId);
+      const verified = active && await store.verifyMailboxToken(active.publicAddress, mailboxToken, ownerId);
+      if (!verified) return json(404, { error: "Mailbox not found" }, request);
+      recordUsage("worker_requests", 1, config);
+      return json(200, { mailbox: { publicAddress: verified.publicAddress, expiresAt: verified.expiresAt } }, request);
     }
 
     // GET /api/temp-mail  -> current active mailbox (with fresh token) + configured
@@ -150,11 +165,14 @@ export async function handleFetch(request: Request, env: Env, _ctx: ExecutionCon
 
     // POST /api/temp-mail  -> create (or reuse + refresh) a mailbox
     if (path === "/api/temp-mail" && request.method === "POST") {
-      const body = await safeJson<{ ownerId?: string; publicAddress?: string }>(request);
+      const body = await safeJson<{ ownerId?: string; guestToken?: string }>(request);
       const ownerId = body.ownerId || url.searchParams.get("ownerId");
       if (!ownerId) return json(400, { error: "ownerId required" }, request);
+      if (ownerId.startsWith("guest:") && !/^[0-9a-f]{64}$/.test(body.guestToken || "")) {
+        return json(400, { error: "guestToken required" }, request);
+      }
       const existing = await store.getActiveMailbox(ownerId);
-      const created = await store.createMailbox(ownerId, existing);
+      const created = await store.createMailbox(ownerId, existing, ownerId.startsWith("guest:") ? body.guestToken : undefined);
       const usageCount = recordUsage("worker_requests", 1, config);
       const payload = { mailbox: created, configured: true };
       if (usageCount.status === "warning") {
