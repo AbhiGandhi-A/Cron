@@ -1,4 +1,5 @@
 import { getServerSession } from "next-auth";
+import { SessionProvider } from "next-auth/react";
 import DashboardLayout from "@/components/DashboardLayout";
 import CookieNotice from "@/components/public/CookieNotice";
 import PublicFooter from "@/components/public/PublicFooter";
@@ -13,7 +14,11 @@ export default async function GuidesLayout({
   const session = await getServerSession(authOptions);
 
   if (session) {
-    return <DashboardLayout>{children}</DashboardLayout>;
+    return (
+      <SessionProvider session={session}>
+        <DashboardLayout>{children}</DashboardLayout>
+      </SessionProvider>
+    );
   }
 
   return (
