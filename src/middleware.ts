@@ -60,6 +60,8 @@ export default withAuth(
           "/terms",
           "/cookie-policy",
           "/guides",
+          "/temp-email",
+          "/api/guest-mail",
           "/ads.txt",
           "/robots.txt",
           "/sitemap.xml",

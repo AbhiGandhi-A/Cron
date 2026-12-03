@@ -5,6 +5,7 @@ import Link from "next/link";
 
 const nav = [
   { href: "/guides", label: "Guides" },
+  { href: "/temp-email", label: "Temp Email" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
