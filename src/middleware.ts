@@ -10,7 +10,7 @@ const securityHeaders: Record<string, string> = {
     "img-src 'self' data:",
     "connect-src 'self'",
     "font-src 'self' data:",
-    "frame-src 'self'",
+    "frame-src 'self' https://vercel.live",
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'none'",
