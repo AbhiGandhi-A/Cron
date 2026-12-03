@@ -79,7 +79,7 @@ export default function AdminLogin() {
               Admin Portal
             </h1>
             <p className="text-xs text-slate-500 font-medium">
-              CronJob.io Infrastructure Management
+              CronJob.site Infrastructure Management
             </p>
           </div>
 

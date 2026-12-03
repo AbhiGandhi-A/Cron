@@ -23,7 +23,7 @@ export default function PublicHeader() {
             </svg>
           </div>
           <div className="leading-tight">
-            <span className="text-lg font-bold tracking-tight text-gray-900">Cron Job Free</span>
+            <span className="text-lg font-bold tracking-tight text-gray-900">CronJob.site</span>
             <span className="block text-[10px] text-gray-500 font-medium uppercase tracking-widest">Scheduler</span>
           </div>
         </Link>

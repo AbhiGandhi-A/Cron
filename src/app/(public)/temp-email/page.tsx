@@ -1,12 +1,34 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import GuestTempMail from "./GuestTempMail";
+import { PROD_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Free Temporary Email for 24 Hours | Cron Job Free",
+  title: "Free Temporary Email Address for Sign-Ups",
   description:
-    "Create a disposable email address that receives messages for 24 hours. No account needed. HTML emails display safely in the inbox.",
-  alternates: { canonical: "/temp-email" },
+    "Create a disposable email address for sign-ups and verification messages. Receive email in a temporary inbox without registering an account.",
+  keywords: [
+    "free temporary email",
+    "disposable email address",
+    "temporary inbox",
+    "email for sign-up verification",
+    "receive verification email online",
+  ],
+  alternates: { canonical: `${PROD_URL}/temp-email` },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    url: `${PROD_URL}/temp-email`,
+    title: "Free Temporary Email Address for Sign-Ups | CronJob.site",
+    description:
+      "Create a disposable email address for sign-ups and verification messages. Receive email in a temporary inbox without registering an account.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Free Temporary Email Address for Sign-Ups | CronJob.site",
+    description:
+      "Create a disposable email address for sign-ups and verification messages. Receive email in a temporary inbox without registering an account.",
+  },
 };
 
 const steps = [

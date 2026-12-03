@@ -5,23 +5,22 @@ import { SITE_NAME, PROD_URL } from "@/lib/site";
 const SITE_URL = PROD_URL;
 
 export const metadata: Metadata = {
-  title: "Free Online Cron Job Scheduler, API Tester and Webhook Monitor",
+  title: "Free Cron Job Scheduler & API Tester",
   description:
-    "CronJobs — schedule free online cron jobs with CronJob.site. Create, run and monitor HTTP cron jobs, webhook test URLs, API tests and uptime checks with our cron job scheduler.",
+    "Schedule HTTP cron jobs, test APIs, monitor webhook requests, and check endpoint uptime with CronJob.site. Build and verify developer workflows from one dashboard.",
   alternates: { canonical: "/" },
   keywords: [
-    "cron",
-    "cron jobs",
-    "cronjobs",
-    "cron job free",
-    "cronjobfree",
-    "cron job scheduler",
-    "free cron job",
+    "free cron job scheduler",
+    "online cron job scheduler",
+    "HTTP cron jobs",
+    "API testing tool",
+    "webhook tester",
+    "endpoint monitoring",
   ],
   openGraph: {
     title: `${SITE_NAME} - Free Cron Job Scheduler, API Tester and Webhook Monitoring`,
     description:
-      "Schedule free online cron jobs with CronJob.site. Cron job scheduler, API tester, webhook monitoring and uptime checks in one dashboard.",
+      "Schedule HTTP cron jobs, test APIs, monitor webhook requests, and check endpoint uptime with CronJob.site.",
     url: SITE_URL,
     type: "website",
   },
@@ -62,7 +61,7 @@ export default function LandingPage() {
               <span className="text-brand-600">cron jobs</span>
             </h1>
             <p className="mt-5 text-lg text-gray-600 leading-relaxed">
-              Cron Job Free lets you create HTTP cron jobs that run on a fixed
+              CronJob.site lets you create HTTP cron jobs that run on a fixed
               schedule, verify every response, and catch failures the moment
               they happen. Debug your endpoints with an API tester and webhook
               test URLs, and let an AI dev assistant help you trace issues.
@@ -250,11 +249,11 @@ export default function LandingPage() {
             {[
               {
                 q: "What is a cron job?",
-                a: "A cron job is a scheduled task that runs on a fixed interval. In Cron Job Free, a cron job is an HTTP request to a URL that runs on your chosen schedule, such as every 5 minutes or every hour.",
+                a: "A cron job is a scheduled task that runs on a fixed interval. In CronJob.site, a cron job is an HTTP request to a URL that runs on your chosen schedule, such as every 5 minutes or every hour.",
               },
               {
                 q: "Do I need a server to run the scheduler?",
-                a: "Cron Job Free is a self-hosted application. The scheduler runs as a standalone process that you deploy, polling the database for jobs that are due and executing them. You host and manage your own instance.",
+                a: "CronJob.site is a self-hosted application. The scheduler runs as a standalone process that you deploy, polling the database for jobs that are due and executing them. You host and manage your own instance.",
               },
               {
                 q: "How does response verification work?",

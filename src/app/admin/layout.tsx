@@ -125,7 +125,7 @@ export default function AdminLayout({ children }: LayoutProps) {
             </div>
             {sidebarOpen && (
               <div className="truncate">
-                <div className="font-bold text-slate-900 leading-tight">CronJob.io</div>
+                <div className="font-bold text-slate-900 leading-tight">CronJob.site</div>
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">Admin SaaS</div>
               </div>
             )}
