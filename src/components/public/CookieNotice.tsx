@@ -41,7 +41,7 @@ export default function CookieNotice() {
     >
       <div className="bg-white border border-gray-200 rounded-2xl shadow-2xl p-5 animate-fade-in">
         <p className="text-sm text-gray-700 leading-relaxed">
-          We use essential cookies and a session token to keep the Cron Job Free
+          We use essential cookies and a session token to keep the CronJob.site
           application working, for example to keep you signed in. We do not use
           advertising or tracking cookies. For more information, see our{" "}
           <Link href="/cookie-policy" className="text-brand-600 hover:text-brand-700 font-semibold">

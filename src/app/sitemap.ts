@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/privacy", lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { path: "/terms", lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { path: "/cookie-policy", lastModified: now, changeFrequency: "yearly", priority: 0.2 },
+    { path: "/temp-email", lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { path: "/guides", lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { path: "/guides/cron-expression-guide", lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { path: "/guides/troubleshooting-cron-jobs", lastModified: now, changeFrequency: "monthly", priority: 0.6 },
