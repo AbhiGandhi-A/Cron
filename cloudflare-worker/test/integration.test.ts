@@ -159,6 +159,53 @@ test("full lifecycle: create mailbox, list, read, delete, expire via API", async
   assert.equal(afterDel.status, 404);
 });
 
+test("guest worker mailbox stays isolated and expires without reactivation", async () => {
+  const token = "a".repeat(64);
+  const ownerId = `guest:${"b".repeat(64)}`;
+  const create = await dispatch(["/api/temp-mail", authedInit({
+    method: "POST", body: JSON.stringify({ ownerId, guestToken: token }),
+  })]);
+  assert.equal(create.status, 201);
+  const { mailbox } = await create.json() as MailboxResp;
+  assert.equal(mailbox.mailboxToken, token);
+  assert.ok(Date.parse(mailbox.expiresAt) - Date.now() <= 24 * 60 * 60 * 1000);
+  assert.ok(Date.parse(mailbox.expiresAt) - Date.now() > 23 * 60 * 60 * 1000);
+
+  const lookup = (mailboxToken: string, id = ownerId) => dispatch(["/api/temp-mail/guest", authedInit({
+    method: "POST", body: JSON.stringify({ ownerId: id, mailboxToken }),
+  })]);
+  assert.equal((await lookup("c".repeat(64))).status, 404);
+  assert.equal((await lookup(token, `guest:${"d".repeat(64)}`)).status, 404);
+  assert.equal((await lookup(token)).status, 200);
+  assert.equal((await lookup(token)).status, 200);
+
+  const DB = await mf.getD1Database("DB");
+  const store = new TempMailStore({ DB: DB as unknown as D1Database, TEMP_MAIL_DOMAIN: "temp.cronjobs.site" });
+  assert.equal(await store.storeInboundEmail({
+    messageId: "guest-msg", from: "sender@example.com", to: mailbox.publicAddress,
+    subject: "Hello", textBody: "Hello", htmlBody: null, receivedAt: new Date().toISOString(),
+  }), true);
+  const query = new URLSearchParams({ ownerId, publicAddress: mailbox.publicAddress, mailboxToken: token });
+  const list = await dispatch([`/api/temp-mail/messages?${query}`, authedInit()]);
+  assert.equal(list.status, 200);
+  assert.equal(((await list.json()) as { total: number }).total, 1);
+
+  await DB.prepare("UPDATE mailboxes SET expires_at = ?1 WHERE id = ?2")
+    .bind(new Date(Date.now() - 1000).toISOString(), mailbox.id).run();
+  assert.equal((await lookup(token)).status, 404);
+  assert.equal((await dispatch([`/api/temp-mail/messages?${query}`, authedInit()])).status, 404);
+  assert.equal(await store.getActiveMailboxByAddress(mailbox.publicAddress), null);
+  assert.equal((await store.listMessages(mailbox.id, 1, 20)).total, 0);
+  const row = await DB.prepare("SELECT status FROM mailboxes WHERE id = ?1").bind(mailbox.id).first<{ status: string }>();
+  assert.equal(row?.status, "deleted");
+
+  const abandoned = await store.createMailbox(`guest:${"e".repeat(64)}`, null, "f".repeat(64));
+  await DB.prepare("UPDATE mailboxes SET expires_at = ?1 WHERE id = ?2")
+    .bind(new Date(Date.now() - 1000).toISOString(), abandoned.id).run();
+  assert.equal(await store.expireStaleMailboxes(), 1);
+  assert.equal(await store.getActiveMailbox(`guest:${"e".repeat(64)}`), null);
+});
+
 test("admin expiry sweep clears expired mailboxes", async () => {
   const ok = await dispatch(["/__admin/expire", authedInit({ method: "POST" })]);
   assert.equal(ok.status, 200);

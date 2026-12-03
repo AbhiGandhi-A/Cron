@@ -45,6 +45,11 @@ export default function PublicFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/guides" className="text-sm text-gray-300 hover:text-white">
+                  Guides
+                </Link>
+              </li>
+              <li>
                 <Link href="/about" className="text-sm text-gray-300 hover:text-white">
                   About
                 </Link>

@@ -41,7 +41,6 @@ database_id = "e6ae1a8a-f9e4-48e6-94c3-18649c023a8e"   # TODO: paste real D1 dat
 # only needs the exported `email()` function and a dashboard rule.
 # -----------------------------------------------------------------------------
 
-# Optional scheduled cleanup (not required for correctness — expiration is
-# enforced lazily on every read, see src/expiration.ts and src/store.ts).
-# [triggers]
-# crons = ["*/10 * * * *"]
+# Guest mailboxes also expire lazily on access; this removes abandoned inboxes.
+[triggers]
+crons = ["*/10 * * * *"]

@@ -12,6 +12,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/privacy", lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { path: "/terms", lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { path: "/cookie-policy", lastModified: now, changeFrequency: "yearly", priority: 0.2 },
+    { path: "/guides", lastModified: now, changeFrequency: "monthly", priority: 0.7 },
+    { path: "/guides/cron-expression-guide", lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    { path: "/guides/troubleshooting-cron-jobs", lastModified: now, changeFrequency: "monthly", priority: 0.6 },
   ] as const;
 
   return publicRoutes.map((route) => ({

@@ -1,6 +1,7 @@
 import type { Env } from "./types";
 import { emailHandler } from "./email-handler";
 import { handleFetch } from "./api";
+import { TempMailStore } from "./store";
 
 /**
  * cloudflare-worker entrypoint.
@@ -18,5 +19,8 @@ export default {
   },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     return handleFetch(request, env, ctx);
+  },
+  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(new TempMailStore(env).expireStaleMailboxes());
   },
 };

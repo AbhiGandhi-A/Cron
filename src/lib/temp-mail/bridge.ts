@@ -76,12 +76,12 @@ async function readJson<T = unknown>(res: Response): Promise<T> {
 // Mailbox lifecycle
 // ---------------------------------------------------------------------------
 
-export async function createMailbox(ownerId: string) {
+export async function createMailbox(ownerId: string, guestToken?: string) {
   if (!isUsingCloudflare()) return service.createMailbox(ownerId);
 
   const res = await workerFetch("/api/temp-mail", {
     method: "POST",
-    body: JSON.stringify({ ownerId }),
+    body: JSON.stringify({ ownerId, ...(guestToken ? { guestToken } : {}) }),
   });
 
   if (!res.ok) {
