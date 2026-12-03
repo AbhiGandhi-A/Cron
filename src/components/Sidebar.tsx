@@ -16,6 +16,12 @@ const navItems = [
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
+const guideItems = [
+  { href: "/guides", label: "All Guides" },
+  { href: "/guides/cron-expression-guide", label: "Cron Expression Guide" },
+  { href: "/guides/troubleshooting-cron-jobs", label: "Troubleshooting Cron Jobs" },
+];
+
 function NavIcon({ icon }: { icon: string }) {
   const cls = "w-5 h-5 shrink-0";
   switch (icon) {
@@ -60,6 +66,12 @@ function NavIcon({ icon }: { icon: string }) {
       return (
         <svg className={cls} fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+        </svg>
+      );
+    case "guide":
+      return (
+        <svg className={cls} fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
         </svg>
       );
     default:
@@ -138,6 +150,26 @@ export default function Sidebar() {
                 }`}
               >
                 <NavIcon icon={item.icon} />
+                {item.label}
+              </Link>
+            );
+          })}
+
+          <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-3 mb-2 mt-6">Guides</p>
+          {guideItems.map((item) => {
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
+                  isActive
+                    ? "bg-brand-600 text-white shadow-lg shadow-brand-600/25"
+                    : "text-gray-400 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                <NavIcon icon="guide" />
                 {item.label}
               </Link>
             );
