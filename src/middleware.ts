@@ -59,6 +59,7 @@ export default withAuth(
           "/privacy",
           "/terms",
           "/cookie-policy",
+          "/guides",
           "/ads.txt",
           "/robots.txt",
           "/sitemap.xml",

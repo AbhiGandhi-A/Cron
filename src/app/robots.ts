@@ -11,6 +11,7 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/api/",
         "/auth/",
+        "/admin/",
         "/app/",
         "/jobs/",
         "/api-tester/",
