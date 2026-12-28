@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 import { SITE_NAME, PROD_URL } from "@/lib/site";
@@ -7,6 +7,12 @@ const BRAND_COLOR = "#2563eb";
 const SITE_URL = PROD_URL;
 
 const TITLE = `${SITE_NAME} | Free Cron Job Scheduler, API Tester & Webhook Monitor`;
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: BRAND_COLOR,
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -78,12 +84,7 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
-  viewport: {
-    width: "device-width",
-    initialScale: 1,
-  },
   other: {
-    "theme-color": BRAND_COLOR,
     "msapplication-TileColor": BRAND_COLOR,
     "msapplication-tooltip": SITE_NAME,
     "apple-mobile-web-app-title": SITE_NAME,
@@ -113,6 +114,12 @@ const structuredData = {
       url: SITE_URL,
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Web",
+      featureList: [
+        "Schedule recurring HTTP requests with cron expressions",
+        "Trigger webhooks on a schedule",
+        "Validate response status codes and body patterns",
+        "Review cron job execution logs",
+      ],
       description:
         "Free online cron job scheduler, API tester and webhook monitor. Schedule HTTP cron jobs, verify responses and monitor uptime.",
       author: { "@type": "Person", name: "Abhi Gandhi", url: SITE_URL },

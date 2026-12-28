@@ -11,6 +11,12 @@ export const metadata: Metadata = {
 
 const guides = [
   {
+    href: "/guides/response-validation",
+    title: "Test an HTTP health check before scheduling it",
+    summary:
+      "Compare five sample responses, catch false positives and decide when a body pattern is enough to check your endpoint.",
+  },
+  {
     href: "/guides/cron-expression-guide",
     title: "Cron expression guide",
     summary:

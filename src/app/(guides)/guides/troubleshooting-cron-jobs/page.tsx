@@ -20,7 +20,7 @@ const causes = [
   },
   {
     title: "Response pattern did not match",
-    body: "A run only succeeds when the body contains the text you configured. If the job fails with a 200 status, compare the pattern with the exact text in a real response. Dynamic values such as timestamps or request IDs should not be part of the pattern.",
+    body: "When body validation is enabled, the response must match your regular expression. If the job fails with a 200 status, compare the pattern with the exact text in a real response. Dynamic values such as timestamps or request IDs should not be part of the pattern.",
   },
   {
     title: "Timeout",
@@ -101,7 +101,11 @@ export default function TroubleshootingPage() {
         <section className="mt-12 rounded-2xl border border-gray-200 bg-gray-50 p-6">
           <h2 className="text-xl font-bold text-gray-900">Related reading</h2>
           <p className="mt-2 text-gray-600 leading-relaxed">
-            If you are not sure the schedule itself is right, read the{" "}
+            If a run fails with HTTP 200,{" "}
+            <Link href="/guides/response-validation" className="font-semibold text-brand-600 hover:text-brand-700">
+              test your response pattern against sample responses
+            </Link>
+            . If you are not sure the schedule itself is right, read the{" "}
             <Link href="/guides/cron-expression-guide" className="font-semibold text-brand-600 hover:text-brand-700">
               cron expression guide
             </Link>

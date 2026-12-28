@@ -4,25 +4,40 @@ import { SITE_NAME, PROD_URL } from "@/lib/site";
 
 const SITE_URL = PROD_URL;
 
+const title = "Free Cron Jobs Online | HTTP Cron Job Scheduler";
+const description =
+  "Schedule free cron jobs online to call a URL, trigger a webhook or test an API. Set a cron expression, check HTTP responses and review run logs in CronJob.site.";
+
 export const metadata: Metadata = {
-  title: "Free Cron Job Scheduler & API Tester",
-  description:
-    "Schedule HTTP cron jobs, test APIs, monitor webhook requests, and check endpoint uptime with CronJob.site. Build and verify developer workflows from one dashboard.",
+  title,
+  description,
   alternates: { canonical: "/" },
+  other: { "google-adsense-account": "ca-pub-6250622484538760" },
   keywords: [
-    "free cron job scheduler",
-    "online cron job scheduler",
+    "free cron jobs",
+    "cronjob online",
+    "free online cron job scheduler",
     "HTTP cron jobs",
+    "schedule a URL",
+    "scheduled API requests",
+    "webhook scheduler",
     "API testing tool",
-    "webhook tester",
     "endpoint monitoring",
   ],
   openGraph: {
-    title: `${SITE_NAME} - Free Cron Job Scheduler, API Tester and Webhook Monitoring`,
-    description:
-      "Schedule HTTP cron jobs, test APIs, monitor webhook requests, and check endpoint uptime with CronJob.site.",
+    title: `${title} | ${SITE_NAME}`,
+    description,
+    siteName: SITE_NAME,
     url: SITE_URL,
     type: "website",
+    locale: "en_US",
+    images: [{ url: "/opengraph-image.png", alt: SITE_NAME }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${title} | ${SITE_NAME}`,
+    description,
+    images: ["/opengraph-image.png"],
   },
 };
 
@@ -57,8 +72,8 @@ export default function LandingPage() {
               Free &amp; self-hosted
             </span>
             <h1 className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-gray-900">
-              Schedule, test and monitor your{" "}
-              <span className="text-brand-600">cron jobs</span>
+              Schedule free cron jobs{" "}
+              <span className="text-brand-600">online</span>
             </h1>
             <p className="mt-5 text-lg text-gray-600 leading-relaxed">
               CronJob.site lets you create HTTP cron jobs that run on a fixed
@@ -212,6 +227,43 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-16 space-y-5 text-gray-600 leading-relaxed">
+        <h2 className="text-3xl font-extrabold tracking-tight text-gray-900">
+          Catch a failed data import even when the API returns 200
+        </h2>
+        <p>
+          Suppose your store imports inventory every hour. The status endpoint always
+          returns HTTP 200 when it can read the last import record, even if that
+          import failed. Here’s how to check the result from CronJob.site.
+        </p>
+        <ol className="list-decimal pl-5 space-y-3">
+          <li>
+            Send a GET request to your import status URL in the API tester.
+            Check that a completed import returns <code>{'{"import":"complete"}'}</code>.
+          </li>
+          <li>
+            If imports start on the hour and usually take six minutes, schedule
+            the GET request for <code>10 * * * *</code>. It runs ten minutes
+            past each hour, leaving four minutes for delays.
+          </li>
+          <li>
+            Enable response validation. Set the expected status to <code>200</code> and
+            the body pattern to <code className="break-all">{String.raw`"import"\s*:\s*"complete"`}</code>.
+            A response of <code>{'{"import":"failed"}'}</code> will now fail the check.
+          </li>
+        </ol>
+        <p>
+          One gap remains. If the importer never starts, the endpoint might still
+          show last hour’s success. Have it compare the latest completed batch with
+          the batch due this hour and return <code>stale</code> when they differ.
+        </p>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 font-semibold text-brand-700 underline">
+          <Link href="/guides/response-validation">Test your response checks</Link>
+          <Link href="/guides/cron-expression-guide">Choose a cron schedule</Link>
+          <Link href="/guides/troubleshooting-cron-jobs">Diagnose failed runs</Link>
+        </div>
+      </section>
+
       {/* CTA band */}
       <section className="bg-brand-700 py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -252,6 +304,10 @@ export default function LandingPage() {
                 a: "A cron job is a scheduled task that runs on a fixed interval. In CronJob.site, a cron job is an HTTP request to a URL that runs on your chosen schedule, such as every 5 minutes or every hour.",
               },
               {
+                q: "How do I run a cron job on a URL every five minutes?",
+                a: "Create an HTTP job, enter the URL and choose the method your endpoint expects. Set the cron expression to */5 * * * *, save the job and check the next run in the logs. For an hourly request on the hour, use 0 * * * *.",
+              },
+              {
                 q: "Do I need a server to run the scheduler?",
                 a: "CronJob.site is a self-hosted application. The scheduler runs as a standalone process that you deploy, polling the database for jobs that are due and executing them. You host and manage your own instance.",
               },
@@ -264,7 +320,7 @@ export default function LandingPage() {
                 a: "The AI dev assistant captures frontend errors and API failures and can analyze them for root causes and fixes. You can also chat with it and ask it to generate API scaffolding, all from the dashboard.",
               },
               {
-                q: "Is there a cost?",
+                q: "Can I run cron jobs for free?",
                 a: "The app is free to use with a free-tier plan that includes a limited number of jobs and monthly executions. There is no payment required to get started.",
               },
             ].map((f) => (
