@@ -1,0 +1,76 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {createServer} from 'node:http'
+import {once} from 'node:events'
+import {join,resolve} from 'node:path'
+import {tmpdir} from 'node:os'
+import {mkdtempSync,rmSync,cpSync,writeFileSync,readFileSync} from 'node:fs'
+const folder=mkdtempSync(join(tmpdir(),'toolbox-tab-'))
+let context
+const server=createServer((req,res)=>{
+ if(req.url==='/items'){res.setHeader('content-type','application/json');res.end(JSON.stringify({item:'Sample',password:'never-export'}));return}
+ if(req.url==='/missing'){res.writeHead(404);res.end();return}
+ res.setHeader('content-type','text/html')
+ res.end('<!DOCTYPE html><title>Fixture</title><h1>Title</h1><input id="email" type="email"><input name="name"><a href="/missing">Link</a>')
+})
+try{
+ server.listen(0,'127.0.0.1');await once(server,'listening')
+ const origin='http://127.0.0.1:'+server.address().port
+ cpSync(resolve('dist'),folder,{recursive:true})
+ const manifest=JSON.parse(readFileSync(join(folder,'manifest.json')))
+ manifest.host_permissions=['http://127.0.0.1/*']
+ writeFileSync(join(folder,'manifest.json'),JSON.stringify(manifest))
+ context=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,args:['--load-extension='+folder,'--disable-extensions-except='+folder,'--auto-open-devtools-for-tabs']})
+ const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker')
+ const panel=await context.newPage()
+ panel.setDefaultTimeout(4000)
+ const errors=[]
+ panel.on('pageerror',e=>errors.push(e.message))
+ panel.on('dialog',d=>d.accept())
+ await panel.goto('chrome-extension://'+new URL(worker.url()).host+'/index.html')
+ const page=await context.newPage()
+ await page.goto(origin)
+ await page.bringToFront()
+ const click=name=>panel.getByRole('button',{name,exact:true}).first().dispatchEvent('click')
+ const home=async name=>{await click('Back to tools');await click(name)}
+ const open=title=>panel.getByText(title,{exact:true}).dispatchEvent('click')
+ const result=async match=>panel.locator('.result').filter({hasText:match}).waitFor()
+ await click('Test Data & Autofill')
+ await click('Generate');await open('Profiles & autofill');await click('Fill empty fields');await result(/"filled": 2/)
+ assert.match(await page.locator('#email').inputValue(),/@example.com$/)
+ await home('Browser Storage')
+ await panel.getByPlaceholder('Storage key').evaluate(e=>e.value='item')
+ await panel.getByPlaceholder('New value').evaluate(e=>e.value='sample')
+ await click('Set');await result('Done')
+ assert.equal(await page.evaluate(()=>localStorage.item),'sample')
+ await click('Read');await result('sample')
+ await click('Remove');await result('Done')
+ assert.equal(await page.evaluate(()=>localStorage.item),undefined)
+ await home('Frontend Inspector')
+ await open('Temporary styles');await click('Outline');await result('Applied')
+ assert.equal(await page.locator('h1').evaluate(n=>getComputedStyle(n).outlineStyle),'solid')
+ await click('Outline');await result('Overlay removed')
+ await click('Pick element');await panel.getByText(/Click an element within/).waitFor()
+ await page.locator('h1').click()
+ await panel.waitForFunction(()=>document.querySelector('main input').value.includes('h1'))
+ await home('Website Quality')
+ await open('Site files & links')
+ await click('List same-site links')
+ await click(origin+'/missing');await result('404')
+ console.log('Chrome autofill, storage mutations, CSS toggle, element picker and link checks passed')
+ await home('Network Inspector');await click('Include JSON')
+ await panel.getByText(/Listening · keep DevTools open/).waitFor()
+ await page.evaluate(()=>fetch('/items').then(r=>r.json()))
+ await panel.locator('summary').filter({hasText:'/items'}).first().waitFor({timeout:9000})
+ await panel.locator('summary').filter({hasText:'/items'}).first().dispatchEvent('click')
+ assert.match(await panel.locator('main pre').last().textContent(),/Sample/)
+ assert(! (await panel.locator('main').textContent()).includes('never-export'))
+ await click('Edit request')
+ assert.equal(await panel.getByPlaceholder('https://example.com').inputValue(),origin+'/items')
+ assert.deepEqual(errors,[])
+ console.log('Chrome DevTools capture, redaction and transfer to tester passed')
+}finally{
+ await context?.close()
+ server.closeAllConnections();server.close()
+ rmSync(folder,{recursive:true,force:true})
+}

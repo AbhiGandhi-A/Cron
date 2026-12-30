@@ -1,0 +1,686 @@
+import {
+  createElement,
+  CodeXml,
+  Sun,
+  Moon,
+  Settings,
+  Search,
+  Mail,
+  ArrowRightLeft,
+  Braces,
+  Activity,
+  Webhook,
+  Bug,
+  Database,
+  MousePointer2,
+  Layers,
+  ShieldCheck,
+  Sparkles,
+  ChevronRight,
+  ChevronDown,
+  UserRound,
+  ArrowLeft,
+  Star,
+  Clock,
+  Download,
+} from "lucide";
+import { clearDB, prune, db } from "./shared.js";
+import { cloudControls } from "./cloud.js";
+let controller;
+import { renderTool } from "./tools.js";
+
+const tools = [
+  [
+    "mail",
+    "Temporary Email",
+    Mail,
+    "Temp Mail",
+    "inbox otp verification autofill disposable",
+  ],
+  [
+    "api",
+    "API Tester",
+    ArrowRightLeft,
+    null,
+    "request http rest graphql curl websocket postman openapi localhost collections assertions sse",
+  ],
+  [
+    "network",
+    "Network Inspector",
+    Activity,
+    "Network",
+    "resources performance xhr fetch waterfall console har errors",
+  ],
+  ["hooks", "Webhooks & Mock APIs", Webhook, "Webhooks", "test urls generator"],
+  ["issues", "Issues & Debugging", Bug, "Issues", "errors"],
+  [
+    "json",
+    "JSON Studio",
+    Braces,
+    null,
+    "format validate minify typescript schema java python dart csv yaml xml zod jsonpath compare repair tree",
+  ],
+  [
+    "convert",
+    "Converters",
+    ArrowRightLeft,
+    null,
+    "url base64 hash sha timestamp regex jwt user agent color unicode unit qr uuid password",
+  ],
+  [
+    "data",
+    "Test Data & Autofill",
+    Database,
+    "Test Data",
+    "fake sql seed form profiles products uuid password",
+  ],
+  [
+    "code",
+    "Code & Snippets",
+    CodeXml,
+    "Snippets",
+    "notes markdown sql formatter csv reference clipboard calculator git tasks",
+  ],
+  [
+    "frontend",
+    "Frontend Inspector",
+    MousePointer2,
+    "Inspector",
+    "fonts colors css selector svg grid xpath gradient flex tailwind",
+  ],
+  [
+    "storage",
+    "Browser Storage",
+    Layers,
+    "Storage",
+    "local session cookies indexeddb cache bookmark tabs",
+  ],
+  [
+    "quality",
+    "Website Quality",
+    ShieldCheck,
+    "Quality",
+    "seo headings images accessibility alt contrast pwa robots sitemap performance",
+  ],
+  [
+    "ai",
+    "AI Assistant",
+    Sparkles,
+    "AI Assistant",
+    "groq chat explain code test",
+  ],
+];
+const titles = {
+  settings: "Settings",
+  privacy: "Privacy",
+  workspace: "Workspaces",
+  account: "Account",
+};
+const find = (id) => tools.find((t) => t[0] === id);
+const fresh = () => ({
+  favorites: ["mail", "api", "json", "network"],
+  recent: [],
+  notes: "",
+});
+const key = "toolbox.v1";
+let state = JSON.parse(localStorage.getItem(key) || "null") || {
+  dark: false,
+  history: true,
+  active: 0,
+  spaces: [{ name: "Workspace", ...fresh() }],
+};
+prune(state.history).catch(() => toast("History cleanup unavailable"));
+const space = () => state.spaces[state.active];
+const header = document.querySelector("header"),
+  main = document.querySelector("main");
+const footer = document.querySelector("footer"),
+  notice = document.querySelector("#notice");
+const installed = !!globalThis.chrome?.runtime?.id;
+let page = "",
+  query = "",
+  cursor = 0,
+  visible = [],
+  timer,
+  epoch = 0;
+function save() {
+  localStorage.setItem(key, JSON.stringify(state));
+}
+function toast(message) {
+  notice.textContent = message;
+  clearTimeout(timer);
+  timer = setTimeout(() => (notice.textContent = ""), 3500);
+}
+function el(tag, cls = "", text = "") {
+  const n = document.createElement(tag);
+  n.className = cls;
+  n.textContent = text;
+  return n;
+}
+function icon(node) {
+  return createElement(node);
+}
+function btn(label, action, cls = "", image) {
+  const b = el("button", cls, label);
+  if (image) b.prepend(icon(image));
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await action();
+    } catch (e) {
+      toast(e.message || "This operation could not be completed.");
+    } finally {
+      b.disabled = false;
+    }
+  };
+  return b;
+}
+function symbol(image, label, action) {
+  const b = btn("", action, "", image);
+  b.title = label;
+  b.setAttribute("aria-label", label);
+  return b;
+}
+function link(label, path) {
+  const a = el("a", "", label);
+  a.href = WEBSITE + path;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
+}
+function input(placeholder, value = "") {
+  const i = el("input");
+  i.placeholder = placeholder;
+  i.value = value;
+  i.setAttribute("aria-label", placeholder);
+  return i;
+}
+function bar(...nodes) {
+  const n = el("div", "bar");
+  n.append(...nodes);
+  return n;
+}
+function settings() {
+  return symbol(Settings, "Settings", () => go("settings"));
+}
+function renderHeader() {
+  const toggle = symbol(state.dark ? Moon : Sun, "Switch theme", () => {
+    state.dark = !state.dark;
+    save();
+    theme();
+    renderHeader();
+  });
+  toggle.className = "switch";
+  toggle.append(el("span"));
+  const brand = symbol(CodeXml, "Home", () => go(""));
+  brand.className = "brand";
+  header.replaceChildren(
+    bar(brand, el("h1", "", "Developer Toolbox"), toggle, settings()),
+  );
+  if (page) return;
+  const search = el("label", "search"),
+    field = input("Search tools...", query);
+  field.type = "search";
+  field.oninput = () => {
+    query = field.value;
+    cursor = 0;
+    home();
+  };
+  search.append(
+    icon(Search),
+    field,
+    el("kbd", "", navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"),
+  );
+  header.append(search);
+}
+function theme() {
+  document.documentElement.classList.toggle("dark", state.dark);
+}
+function renderFooter() {
+  const selector = btn("", () => go("workspace"), "outline", Layers);
+  selector.append(
+    el("span", "", (space().private ? "Private · " : "") + space().name),
+    icon(ChevronDown),
+  );
+  const account = btn(
+    "Account / Sign in",
+    () => go("account"),
+    "row",
+    UserRound,
+  );
+  account.append(icon(ChevronRight));
+  footer.replaceChildren(
+    bar(
+      selector,
+      btn("Privacy", () => go("privacy"), "", ShieldCheck),
+      settings(),
+    ),
+    account,
+  );
+}
+function home() {
+  main.replaceChildren();
+  const match = query.trim().toLowerCase();
+  visible = tools.filter(([id, name, , short, keywords]) =>
+    [name, short, keywords, id].join(" ").toLowerCase().includes(match),
+  );
+  if (!match && space().favorites.length) {
+    const grid = el("div", "grid");
+    for (const id of space().favorites) {
+      const [, name, image, short] = find(id);
+      grid.append(btn(short || name, () => go(id), "", image));
+    }
+    main.append(el("h2", "", "Favorites"), grid);
+  }
+  const sections = ["Development", "Utilities", "Website tools", "Assistant"];
+  let last;
+  visible.forEach(([id, name, image], i) => {
+    const idx = tools.indexOf(find(id)),
+      group = sections[idx < 5 ? 0 : idx < 9 ? 1 : idx < 12 ? 2 : 3];
+    if (group !== last) main.append(el("h2", "", group));
+    last = group;
+    const row = btn(
+      name,
+      () => go(id),
+      "row tool" + (i === cursor ? " selected" : ""),
+      image,
+    );
+    row.append(icon(ChevronRight));
+    main.append(row);
+  });
+  if (!visible.length)
+    main.append(el("p", "", "No matching tools. Try “JSON” or “email”."));
+  if (!match && state.history && space().recent.length) {
+    main.append(el("h2", "", "Recent tools"));
+    for (const id of space().recent)
+      main.append(btn(find(id)[1], () => go(id), "row", Clock));
+  }
+}
+function go(id, selection = "") {
+  if (id && !find(id) && !Object.hasOwn(titles, id)) return;
+  controller?.abort();
+  controller = new AbortController();
+  const current = ++epoch;
+  if (page === "" && id) query = "";
+  page = id;
+  cursor = 0;
+  const tool = find(id);
+  if (tool && state.history && !space().private) {
+    space().recent = [id, ...space().recent.filter((x) => x !== id)].slice(
+      0,
+      5,
+    );
+    save();
+  }
+  renderHeader();
+  renderFooter();
+  main.scrollTop = 0;
+  main.classList.remove("enter");
+  void main.offsetWidth;
+  main.classList.add("enter");
+  if (!id) {
+    home();
+    return;
+  }
+  const top = bar(
+    symbol(ArrowLeft, "Back to tools", () => go("")),
+    el("h1", "", tool?.[1] || titles[id]),
+  );
+  if (tool) {
+    const star = symbol(Star, "Add favorite", () => {
+      const fav = space().favorites;
+      space().favorites = fav.includes(id)
+        ? fav.filter((x) => x !== id)
+        : [...fav, id];
+      save();
+      updateStar();
+    });
+    function updateStar() {
+      const pinned = space().favorites.includes(id);
+      star.title = pinned ? "Remove favorite" : "Add favorite";
+      star.setAttribute("aria-label", star.title);
+      star.firstChild.style.fill = pinned ? "#8052ec" : "none";
+    }
+    updateStar();
+    top.append(star);
+  }
+  const view = el("section", "stack");
+  main.replaceChildren(el("div", "stack"), view);
+  main.firstChild.append(top);
+  if (tool) {
+    renderTool(id, {
+      view,
+      signal: controller.signal,
+      state: { ...state, history: state.history && !space().private },
+      el,
+      btn,
+      bar,
+      input,
+      link,
+      toast,
+      space: space(),
+      save,
+      selection,
+      installed,
+      go,
+    });
+  } else if (id === "account") {
+    view.append(
+      el("p", "", "Sign in on the website. Your password stays there."),
+      link("Sign in", "/auth/login"),
+      link("Create account", "/auth/register"),
+      link("Open dashboard", "/app"),
+    );
+    if (installed && !localStorage.localOnly) {
+      const status = el("p", "", "Checking website session…");
+      view.prepend(status);
+      fetch(WEBSITE + "/api/auth/session", {
+        credentials: "include",
+        cache: "no-store",
+      })
+        .then((r) => r.json())
+        .then((s) => {
+          if (epoch === current)
+            status.textContent = s.user
+              ? "Signed in as " + (s.user.email || s.user.name)
+              : "Guest mode";
+        })
+        .catch(
+          () =>
+            (status.textContent =
+              "Session unavailable. Open the website to check your account."),
+        );
+      view.append(btn("Refresh session", () => go("account"), "outline"));
+    }
+  } else if (id === "workspace") {
+    for (const [index, s] of state.spaces.entries()) {
+      view.append(
+        btn(
+          s.name + (state.active === index ? " ✓" : ""),
+          () => {
+            state.active = index;
+            save();
+            go("");
+          },
+          "outline",
+        ),
+      );
+    }
+    view.append(
+      btn(
+        space().private
+          ? "Resume history in this workspace"
+          : "Make this workspace private",
+        async () => {
+          const current = space();
+          current.private = !current.private;
+          if (current.private) {
+            current.recent = [];
+            await db(current).store("requests", []);
+            await db(current).store("chat", []);
+          }
+          save();
+          go("workspace");
+        },
+        "outline",
+      ),
+      el(
+        "small",
+        "",
+        "Private mode clears and disables automatic history for this workspace. Explicit saves remain.",
+      ),
+    );
+    const name = input("New workspace name");
+    name.maxLength = 40;
+    view.append(
+      name,
+      btn(
+        "Create workspace",
+        () => {
+          if (
+            !name.value.trim() ||
+            state.spaces.some((s) => s.name === name.value.trim())
+          )
+            throw Error("Enter a unique name.");
+          state.active =
+            state.spaces.push({ name: name.value.trim(), ...fresh() }) - 1;
+          save();
+          go("");
+        },
+        "primary",
+      ),
+      el(
+        "p",
+        "",
+        "Favorites, recent tools and notes are separate for each workspace. Website accounts are shared.",
+      ),
+    );
+  } else if (id === "privacy") {
+    const excluded = input(
+      "Excluded domains, comma separated",
+      localStorage.excluded || "",
+    );
+    const days = input("History retention days", localStorage.days || "7");
+    days.type = "number";
+    days.min = 1;
+    days.max = 365;
+    view.append(
+      btn(
+        "Local-only mode " + (localStorage.localOnly ? "on" : "off"),
+        () => {
+          if (localStorage.localOnly) localStorage.removeItem("localOnly");
+          else {
+ localStorage.localOnly="yes"
+ if(installed){
+ chrome.storage.session.remove(["watch:guest-mail","watch:temp-mail","watch:webhook"])
+ chrome.alarms.clear("inbox-watch")
+ }
+}
+          go(id);
+        },
+        "outline",
+      ),
+      el("small", "", "Block page tools on these hosts"),
+      excluded,
+      el("small", "", "Request and AI history retention in days"),
+      days,
+      btn(
+        "Save privacy settings",
+        () => {
+          localStorage.excluded = excluded.value.toLowerCase();
+          localStorage.days = Math.min(
+            365,
+            Math.max(1, Number(days.value) || 7),
+          );
+          prune(state.history);
+          toast("Saved");
+        },
+        "outline",
+      ),
+    );
+    if (installed)
+      view.append(
+        btn(
+          "Manage extension permissions",
+          () =>
+            chrome.tabs.create({
+              url: "chrome://extensions/?id=" + chrome.runtime.id,
+            }),
+          "outline",
+        ),
+      );
+
+    view.append(
+      el(
+        "p",
+        "",
+        "History includes recent tools, sanitized requests and AI messages. Turn it off for private use. Explicit saves persist. Local-only mode stops integrated cloud calls. Website links open separately.",
+      ),
+      btn(
+        "Save tool, request and AI history " + (state.history ? "on" : "off"),
+        () => {
+          state.history = !state.history;
+          prune(state.history);
+          if (!state.history) state.spaces.forEach((s) => (s.recent = []));
+          save();
+          go(id);
+        },
+        "outline",
+      ),
+      btn(
+        "Clear local data",
+        async () => {
+          if (confirm("Delete all local workspaces, notes and preferences?")) {
+            await clearDB();
+            for (const name of [key, "localOnly", "excluded", "days"])
+              localStorage.removeItem(name);
+            if (installed) await chrome.storage.session.clear();
+            location.reload();
+          }
+        },
+        "outline",
+      ),
+    );
+  } else {
+    view.append(
+      btn(
+        "Switch to " + (state.dark ? "light" : "dark") + " theme",
+        () => {
+          state.dark = !state.dark;
+          theme();
+          save();
+          go(id);
+        },
+        "outline",
+      ),
+      btn("Manage workspaces", () => go("workspace"), "outline"),
+      btn("Privacy", () => go("privacy"), "outline"),
+    );
+    preferences(view);
+    cloudControls({
+      view,
+      space: space(),
+      btn,
+      input,
+      el,
+      installed,
+      toast,
+      state,
+      save,
+      go,
+      find,
+    });
+    if (!installed) {
+      const download = el("a", "primary", "Download Chrome extension");
+      download.href = "toolbox.zip";
+      download.download = "toolbox.zip";
+      download.prepend(icon(Download));
+      view.append(
+        download,
+        el(
+          "p",
+          "",
+          "Unzip the download. In chrome://extensions, enable Developer mode and choose Load unpacked. Select the extracted folder.",
+        ),
+      );
+    }
+    view.append(
+      el(
+        "p",
+        "",
+        "Ctrl / ⌘ K opens search. Use ↑ and ↓ to select a tool, Enter to open and Esc to return.",
+      ),
+    );
+  }
+}
+function preferences(view) {
+  const file = input("Import preferences");
+  file.type = "file";
+  file.accept = ".json";
+  file.onchange = async () => {
+    try {
+      const selected = file.files[0];
+      if (!selected) return;
+      if (selected.size > 100000) throw Error();
+      const { dark, history, favorites } = JSON.parse(await selected.text());
+      if (
+        typeof dark !== "boolean" ||
+        typeof history !== "boolean" ||
+        !Array.isArray(favorites) ||
+        !favorites.every(find)
+      )
+        throw Error();
+      state.dark = dark;
+      state.history = history;
+      space().favorites = [...new Set(favorites)];
+      prune(history);
+      if (!history) state.spaces.forEach((s) => (s.recent = []));
+      save();
+      theme();
+      go("settings");
+      toast("Preferences imported");
+    } catch {
+      toast("Choose a valid toolbox preferences file.");
+    }
+  };
+  view.append(
+    btn(
+      "Export preferences",
+      () => {
+        const a = el("a");
+        a.download = "toolbox-preferences.json";
+        a.href =
+          "data:application/json;charset=utf-8," +
+          encodeURIComponent(
+            JSON.stringify({
+              dark: state.dark,
+              history: state.history,
+              favorites: space().favorites,
+            }),
+          );
+        a.click();
+      },
+      "outline",
+    ),
+    el("small", "", "Import theme, history preference and favorites"),
+    file,
+  );
+}
+document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    go("");
+    header.querySelector("input").select();
+  } else if (event.key === "Escape") {
+    query = "";
+    go("");
+  } else if (!page && event.target.matches("input") && visible.length) {
+    if (event.key === "Enter") go(visible[cursor][0]);
+    if (["ArrowUp", "ArrowDown"].includes(event.key)) {
+      event.preventDefault();
+      cursor =
+        (cursor + (event.key === "ArrowUp" ? -1 : 1) + visible.length) %
+        visible.length;
+      main.querySelector(".selected").classList.remove("selected");
+      const row = main.querySelectorAll(".tool")[cursor];
+      row.classList.add("selected");
+      row.scrollIntoView({ block: "nearest" });
+    }
+  }
+});
+theme();
+go("");
+if (installed) {
+  window.addEventListener("pagehide", () => controller?.abort());
+  chrome.windows.getCurrent().then(async (win) => {
+    const key = "selection" + win.id;
+    function consume(data) {
+      if (!data) return;
+      chrome.storage.session.remove(key);
+      go(data.id, data.value);
+    }
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "session") consume(changes[key]?.newValue);
+    });
+    consume((await chrome.storage.session.get(key))[key]);
+  });
+}
