@@ -27,10 +27,11 @@ if (
 const manifest = {
   manifest_version: 3,
   name: "Developer Toolbox",
-  version: "0.2.0",
+  version: "0.3.0",
   minimum_chrome_version: "116",
   permissions: [
-    "sidePanel","alarms",
+    "sidePanel",
+    "alarms",
     "activeTab",
     "scripting",
     "contextMenus",
@@ -65,10 +66,16 @@ const vitals = await build({
   bundle: true,
   minify: true,
 });
-const worker=await build({entryPoints:["worker.js"],bundle:true,write:false,minify:true,define:{WEBSITE:JSON.stringify(url.origin)}})
+const worker = await build({
+  entryPoints: ["worker.js"],
+  bundle: true,
+  write: false,
+  minify: true,
+  define: { WEBSITE: JSON.stringify(url.origin) },
+});
 const files = {
-  "worker.js":worker.outputFiles[0].contents,
- "axe.min.js":readFileSync("node_modules/axe-core/axe.min.js"),
+  "worker.js": worker.outputFiles[0].contents,
+  "axe.min.js": readFileSync("node_modules/axe-core/axe.min.js"),
   "vitals.js": vitals.outputFiles[0].contents,
   "devtools.js": devtools.outputFiles[0].contents,
   "manifest.json": Buffer.from(JSON.stringify(manifest, null, 2)),
@@ -86,7 +93,8 @@ for (const [name, bytes] of Object.entries(files)) {
   writeFileSync("dist/" + name, bytes);
   if (
     ![
-      "manifest.json","axe.min.js",
+      "manifest.json",
+      "axe.min.js",
       "vitals.js",
       "worker.js",
       "devtools.js",

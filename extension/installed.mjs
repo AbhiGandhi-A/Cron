@@ -181,22 +181,29 @@ try {
   const page = await context.newPage();
   await page.goto(new URL("/fixture", site).href);
   await page.bringToFront();
-  await home("Temp Mail")
-  await click("My inbox")
-  await click("New identity")
-  panel.once("dialog",d=>d.accept())
-  await click("Fill registration")
-  await panel.getByText("3 fields filled").waitFor()
-  assert.equal(await page.locator("[type=email]").inputValue(),"account@example.com")
-  assert.equal((await page.locator("[type=password]").inputValue()).length,24)
-  await click("Code")
-  panel.once("dialog",d=>d.accept())
-  await click("Fill OTP")
-  await page.waitForFunction(()=>document.querySelector("[autocomplete=one-time-code]").value==="123456")
+  await home("Temp Mail");
+  await click("My inbox");
+  await click("New identity");
+  panel.once("dialog", (d) => d.accept());
+  await click("Fill registration");
+  await panel.getByText("3 fields filled").waitFor();
+  assert.equal(
+    await page.locator("[type=email]").inputValue(),
+    "account@example.com",
+  );
+  assert.equal((await page.locator("[type=password]").inputValue()).length, 24);
+  await click("Code");
+  panel.once("dialog", (d) => d.accept());
+  await click("Fill OTP");
+  await page.waitForFunction(
+    () =>
+      document.querySelector("[autocomplete=one-time-code]").value === "123456",
+  );
   await home("Website Quality");
   await click("SEO");
   await result(/"title": "QA"/);
-  await click("Run accessibility audit");await result(/"violations"/);
+  await click("Run accessibility audit");
+  await result(/"violations"/);
   await click("Performance");
   await result(/"coreWebVitals"/);
   await home("Frontend Inspector");
@@ -215,6 +222,41 @@ try {
   await panel.getByText("Example failure", { exact: true }).waitFor();
   await click("Stop listening");
   await page.close();
+  await home("Code & Snippets");
+  await panel.getByPlaceholder("Code or notes").fill("test note");
+  await click("Save locally");
+  await click("Settings");
+  const sharing = panel.getByText("Sharing, sync & backup", { exact: true });
+  await sharing.click();
+  await click("Prepare workspace backup");
+  await panel.waitForFunction(() =>
+    document.querySelector("textarea")?.value.includes("test note"),
+  );
+  const data = JSON.parse(await panel.locator("textarea").inputValue());
+  data.notes = "restored text";
+  await panel
+    .getByLabel("File up to 1 MiB")
+    .setInputFiles({
+      name: "workspace.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(data)),
+    });
+  panel.once("dialog", (d) => d.accept());
+  await click("Restore workspace from downloaded file");
+  await click("Code & Snippets");
+  assert.equal(
+    await panel.getByPlaceholder("Code or notes").inputValue(),
+    "restored text",
+  );
+  await click("Settings");
+  await sharing.click();
+  await click("Sync theme & favorites to Chrome");
+  await panel.getByText("Synced", { exact: true }).waitFor();
+  assert(
+    (
+      await panel.evaluate(async () => chrome.storage.sync.get("toolbox"))
+    ).toolbox.favorites.includes("json"),
+  );
   await click("Privacy");
   await click("Local-only mode off");
   await home("Temp Mail");

@@ -1,4 +1,4 @@
-# Developer Toolbox 0.2
+# Developer Toolbox 0.3
 
 This directory is independent from the website. It builds a Manifest V3 Chrome side panel, a static web preview, and a downloadable ZIP. Only the optional sharing feature needs an extension-specific server route. There are no screenshot or scheduler tools.
 
@@ -23,21 +23,21 @@ Set NEXT_PUBLIC_APP_URL to the existing website origin. The build also accepts N
 | Items | Open | Scope and boundaries |
 | --- | --- | --- |
 | 1–12 | Home, workspaces, settings | Ctrl/Cmd K, arrows and Enter for search. Star a tool to pin it. Context-menu actions accept selected JSON or text. Workspace history and preferences are separate from website accounts. |
-| 13–24 | Temporary Email | Choose guest or account. Open a message to find its code and links. Autofill requires confirmation. Inbox and webhook alerts poll every 20 seconds while the tool is visible. Guest mailbox cookies and delivery depend on website configuration. Opening an account mailbox may rotate its token. |
-| 25–46 | API Tester | Choose Direct browser for localhost. Grant the individual host when prompted. Server mode sends data to the website. Use {{baseUrl}} for variables and {{last.data.id}} for the previous JSON response. cURL supports common HTTP flags, Postman supports raw requests and headers, OpenAPI accepts JSON. Streaming connections last until disconnection or tool exit. |
-| 47–62 | Network Inspector | Resource timing works without DevTools. Open DevTools on your application before starting same-origin capture. Up to 80 entries are held in Chrome session storage. Capture stops on navigation, panel exit or after ten minutes. Optional JSON samples are limited to 6,000 characters. HAR exports are metadata only. Console capture temporarily wraps console.error and observes error events on the selected page. |
+| 13–24 | Temporary Email | Choose guest or account. Open a message to find its code and links. Autofill requires confirmation. Inbox and webhook views refresh every 20 seconds while visible. Optional background alerts check once a minute, with backoff, for up to 24 hours. Chrome keeps item IDs and mailbox credentials in extension session memory. The latest watch of each kind applies across workspaces. Stop alerts under Privacy. Guest mailbox cookies and delivery depend on website configuration. Opening an account mailbox may rotate its token. |
+| 25–46 | API Tester | Choose Direct browser for localhost. Grant the individual host when prompted. Server mode sends data to the website. Use {{baseUrl}} for variables and {{last.data.id}} for the previous JSON response. cURL supports common HTTP flags, Postman supports nested folders, parameters, raw, URL-encoded and GraphQL requests. File and multipart Postman entries are rejected explicitly. Swagger and OpenAPI support JSON, YAML and local references. Streaming connections last until disconnection or tool exit. |
+| 47–62 | Network Inspector | Resource timing works without DevTools. Open DevTools on your application before starting same-origin capture. Up to 80 entries are held in Chrome session storage. Capture stops on navigation, panel exit or after ten minutes. Optional JSON samples are limited to 6,000 characters. HAR exports default to metadata. JSON samples require opt-in. Query strings, cookies and credentials are excluded from capture. Console capture temporarily wraps console.error and observes error events on the selected page. |
 | 63–77 | Webhooks & Mock APIs | Watch a webhook, inspect its requests, then set a destination in the tester. The JSON editor controls methods, sources, CORS and rate limits. Collections and proxy destinations must be allowed by the existing backend. Keep one-time secrets private. |
-| 78–99 | JSON Studio | Tree, table, validation, comparison, repair, conversion, field extraction, type and schema generation. Arrays use the first item for inference. Java, Python and Dart generate top-level example models. JSONPath script evaluation is disabled. |
-| 100–122 | Converters | Text, dates, timezone, units, SHA-256, IDs, QR, file and regex tools. Decoding JWTs does not authenticate them. Regex execution stops after a second. CSS units use the panel's viewport. |
+| 78–99 | JSON Studio | Tree, table, validation, comparison, repair, conversion, field extraction, type and schema generation. Array inference merges all records, infers missing fields and recognizes mixed types. Java, Python and Dart emit nested classes. Heterogeneous fields use a fallback object type in Java and Dart. JSONPath script evaluation is disabled. |
+| 100–122 | Converters | Text, dates, timezone, units, SHA-256, IDs, QR, file and regex tools. Decoding JWTs does not authenticate them. Regex execution stops after a second. CSS conversions have configurable font and viewport dimensions. |
 | 123–138 | Test Data & Autofill | Generate synthetic rows, save name-based profiles, fill empty fields after confirmation or export JSON, CSV and SQL. Custom JSON accepts {{name}}, {{id}}, {{email}}, {{phone}}, {{city}}, {{address}} and {{company}}. |
 | 139–160 | Frontend Inspector | Select a node or measure two points. Inspect styles, layout, assets and variables. Experiment with temporary CSS and generated layouts. Responsive testing uses a popup window, without device emulation. |
-| 161–175 | Browser Storage | Inspect permitted storage, caches, database samples, service workers, page framework hints and cookie metadata. Use highlighted Chrome tabs for grouping. Clearing storage affects the selected area of the active site. |
-| 176–193 | Website Quality | On-page SEO and accessibility heuristics, contrast, social preview, images, performance, PWA, site files and selected same-origin link checks. Metrics depend on Chrome's buffered observations. HEAD responses can differ from GET. |
+| 161–175 | Browser Storage | Inspect permitted storage, caches, paged database records, service workers, page framework hints and cookie metadata. Use highlighted Chrome tabs for grouping. Clearing storage affects the selected area of the active site. |
+| 176–193 | Website Quality | On-page SEO, accessibility heuristics and a local axe-core audit, contrast, social preview, images, performance, PWA, site files and selected same-origin link checks. Metrics depend on Chrome's buffered observations. HEAD responses can differ from GET. |
 | 194–210 | AI Assistant | Select a task, review the outgoing prompt, then confirm. Tasks share the website chat API. Create API uses the generator and creates a real endpoint. Recheck generated code before use. |
 | 211–222 | Issues & Debugging | Review reports, edit severity, save local reproduction notes, export Markdown and retry issues with stored retry configurations. Retrying can repeat side effects. |
-| 223–243 | Code & Snippets | Notes, snippets, Markdown preview, formatting, JSON minification, CSV editing, arithmetic, selected references, package manifest inspection and tasks. |
+| 223–243 | Code & Snippets | Notes, snippets, Markdown preview, formatting, JavaScript, CSS and JSON minification, CSV editing, arithmetic, selected references, package manifest inspection and tasks. |
 | 244–256 | Privacy and Workspaces | Local-only mode, history retention, excluded domains, private workspaces and permission controls. Private mode disables automatic history. Explicit saves remain. |
-| 257–268 | Settings, Sharing, sync & backup and API Tester templates | Optional Chrome sync for theme and favorites. Expiring file or text links cover notes, snippets, JSON, datasets, docs, collections, templates and workspace exports. AI history stays local. Backups are manual snapshots. |
+| 257–268 | Settings, Sharing, sync & backup and API Tester templates | Optional Chrome sync for theme and favorites. Expiring file or text links cover notes, snippets, JSON, datasets, docs, collections, templates and workspace exports. AI history stays local. Manual backups include favorites, workspace notes, request collections, snippets, tasks, profiles, templates, bookmarks and environments. History, authentication and permissions are excluded. |
 
 ## Optional private Blob deployment
 
@@ -49,4 +49,33 @@ Enter your extension deployment's HTTPS origin. Review the data, select the life
 
 Redaction is best effort. Review URLs, paths, request bodies, headers, issue reports, exports and AI input. Files are uploaded unchanged. Notes, profiles and explicitly saved data are unencrypted. Avoid storing real credentials. History is pruned when the panel opens or privacy settings change. Local-only mode blocks integrated network calls. Opening external links and interacting with the current page can still trigger network activity. Site exclusions apply to tab tools.
 
-After building, install test Chromium with `npx playwright install --with-deps chromium --no-shell`, then run `npm test`. Tests use an isolated Chromium profile, mock website responses, a sample page, DevTools fixtures and a simulated private Blob store. They do not use a live account, deliver email, spend Groq quota or deploy anything. Recheck these integrations separately before distributing the extension.
+## Running the checks
+
+Run these commands in the extension directory. The integration suite also needs the website dependencies installed in the repository root. It creates an isolated copy and a temporary MongoDB using mongodb-memory-server. The first run may download its matching MongoDB binary.
+
+```sh
+npm ci
+npx playwright install --with-deps chromium --no-shell
+npm run test:all
+```
+
+Set CHECK_COMPILERS=1 to also compile generated Java and Python. This requires javac and python3 on PATH. The tests do not require production secrets.
+
+| Test | What it exercises |
+| --- | --- |
+| feature.test.mjs | Mixed JSON models, schema validation, TypeScript and Zod syntax, cURL, Postman, Swagger, OpenAPI, HAR, notification deduplication and backoff |
+| checks.mjs | Masking, request restrictions, simulated private Blob upload, download and revocation, DevTools fixtures |
+| installed.mjs | Unpacked Chrome extension, website fixtures, OTP and registration autofill, snippets, formatting, accessibility, Web Vitals, sync storage, backup restore and local-only mode |
+| tab.mjs | Chrome DevTools capture against an HTTP fixture, redaction, opening a request in the tester, autofill, storage edits, temporary CSS, picking elements and broken links |
+| offline.mjs and test.mjs | Browser interactions, file downloads and conversions with network blocked, references, responsive layout, keyboard search, workspaces and navigation |
+| integration.mjs | Real local Next.js handlers, NextAuth, MongoDB, signed mail webhook, guest and account inboxes, webhook recording, generated endpoints, CORS and API keys, AI routes, issue resolution and retry, HTTP, WebSockets and event streams |
+
+External mail alias provisioning, Groq responses, upstream HTTP responses for the website proxy and Blob storage are fixtures. These tests do not certify external delivery, production cookie policies, live AI quality, operating-system notification display, browser-account replication across devices or deployed Blob quotas. The Dart output is structurally checked, without a Dart compiler. No test publishes the extension or changes website source files.
+
+### Minimize and reopen
+
+In Chrome 141 or later, open the extension from its toolbar icon on a regular website. Click the down arrow to minimize, then use the purple tab on the right edge of that page to reopen. Reloading the page removes the tab. The toolbar icon also reopens the panel. Restricted pages and domains excluded in Privacy cannot host the tab. The preview demonstrates this interaction inside the preview page.
+
+The installed extension keeps the current tool and eligible text fields in Chrome session storage until reopened or the tab closes. Files, password fields and detected secrets are skipped. Detection is best effort. Do not rely on this for saving work.
+
+Keep extension settings in the ignored `.env.local` using `.env.example` as a template. Set the same server variables in Vercel for optional Blob sharing. Rebuild and reload the unpacked extension after changing the website origin.

@@ -1,47 +1,89 @@
 // Launch a disposable local copy of the website. No real account or provider credentials.
-import { chromium } from 'playwright'
-import { createRequire } from 'node:module'
-import { createHmac, randomBytes } from 'node:crypto'
-import { cpSync, mkdtempSync, symlinkSync, rmSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
-import { resolve,join } from 'node:path'
-import {tmpdir} from 'node:os'
-import {createServer} from 'node:http'
-import {once} from 'node:events'
-import {spawn} from 'node:child_process'
-import assert from 'node:assert/strict'
-import {build} from 'esbuild'
-const require=createRequire(resolve('../package.json'))
-const {MongoMemoryServer}=require('mongodb-memory-server')
-const {WebSocketServer}=require('next/dist/compiled/ws')
-const temp=mkdtempSync(join(tmpdir(),'toolbox-integration-'))
-const root=resolve('..'),site=join(temp,'site'),dist=join(temp,'dist')
-const token=()=>randomBytes(32).toString('hex')
-const secret=token(), email='qa@example.com',password=token()
-const listen=async server=>{server.listen(0,'127.0.0.1');await once(server,'listening');return 'http://127.0.0.1:'+server.address().port}
-const mock=createServer((req,res)=>{
- if(req.url==='/events'){res.writeHead(200,{'Content-Type':'text/event-stream'});res.write('data: hello-event\n\n');return}
- res.setHeader('Content-Type','application/json')
- res.end(JSON.stringify({method:req.method,path:req.url,id:73,secret:'fake-credential'}))
-})
-let context,mongo,server
-try{
- const echo=await listen(mock)
- const sockets=new WebSocketServer({server:mock})
- sockets.on('connection',ws=>ws.on('message',m=>ws.send('echo '+m)))
- const reserve=createServer(),origin=await listen(reserve)
- reserve.close()
- cpSync(resolve('../src'),join(site,'src'),{recursive:true})
- for(const f of ['package.json','next.config.ts','tsconfig.json','postcss.config.mjs'])cpSync(resolve('..',f),join(site,f))
- symlinkSync(resolve('../node_modules'),join(site,'node_modules'),'dir')
- const cache=resolve('../node_modules/.cache/mongodb-memory-server')
- const binary=readdirSync(cache,{throwIfNoEntry:false})?.find(n=>n.startsWith('mongod-')&&!n.endsWith('.lock'))
- mongo=await MongoMemoryServer.create({binary:binary?{systemBinary:join(cache,binary)}:{}})
- // Replace outbound alias provisioning only. Mailbox storage and webhook verification are real.
- const preload=join(temp,'providers.cjs')
- writeFileSync(preload, `
+import { chromium } from "playwright";
+import { createRequire } from "node:module";
+import { createHmac, randomBytes } from "node:crypto";
+import {
+  cpSync,
+  mkdtempSync,
+  symlinkSync,
+  rmSync,
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+} from "node:fs";
+import { resolve, join } from "node:path";
+import { tmpdir } from "node:os";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { spawn } from "node:child_process";
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+const require = createRequire(resolve("../package.json"));
+const { MongoMemoryServer } = require("mongodb-memory-server");
+const { WebSocketServer } = require("next/dist/compiled/ws");
+const temp = mkdtempSync(join(tmpdir(), "toolbox-integration-"));
+const site = join(temp, "site"),
+  dist = join(temp, "dist");
+const token = () => randomBytes(32).toString("hex");
+const secret = token(),
+  email = "qa@example.com",
+  password = token();
+const listen = async (server) => {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return "http://127.0.0.1:" + server.address().port;
+};
+const mock = createServer((req, res) => {
+  if (req.url === "/events") {
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.write("data: hello-event\n\n");
+    return;
+  }
+  res.setHeader("Content-Type", "application/json");
+  res.end(
+    JSON.stringify({
+      method: req.method,
+      path: req.url,
+      id: 73,
+      secret: "fake-credential",
+    }),
+  );
+});
+let context, mongo, server;
+try {
+  const echo = await listen(mock);
+  const sockets = new WebSocketServer({ server: mock });
+  sockets.on("connection", (ws) =>
+    ws.on("message", (m) => ws.send("echo " + m)),
+  );
+  const reserve = createServer(),
+    origin = await listen(reserve);
+  reserve.close();
+  cpSync(resolve("../src"), join(site, "src"), { recursive: true });
+  for (const f of [
+    "package.json",
+    "next.config.ts",
+    "tsconfig.json",
+    "postcss.config.mjs",
+  ])
+    cpSync(resolve("..", f), join(site, f));
+  symlinkSync(resolve("../node_modules"), join(site, "node_modules"), "dir");
+  const cache = resolve("../node_modules/.cache/mongodb-memory-server");
+  const binary = readdirSync(cache, { throwIfNoEntry: false })?.find(
+    (n) => n.startsWith("mongod-") && !n.endsWith(".lock"),
+  );
+  mongo = await MongoMemoryServer.create({
+    binary: binary ? { systemBinary: join(cache, binary) } : {},
+  });
+  // Only external providers are fixtures. The app's handlers, storage and auth are real.
+  const preload = join(temp, "providers.cjs");
+  writeFileSync(
+    preload,
+    `
  const original=global.fetch
  global.fetch=async (url,...args)=>{
   const address=String(url?.url||url)
+  if(address.startsWith('https://example.com/'))return Response.json({mockId:92})
   if(address.startsWith('https://app.mailpace.com/'))return Response.json({id:'test-alias'})
   if(address.startsWith('https://api.groq.com/')){
     const request=JSON.parse(args[0].body)
@@ -49,116 +91,346 @@ try{
     return Response.json({choices:[{message:{content}}]})
   }
   return original(url,...args)
- }`)
- server=spawn(process.execPath,[require.resolve('next/dist/bin/next'),'dev','-H','127.0.0.1','-p',new URL(origin).port],{cwd:site,detached:true,env:{
- PATH:process.env.PATH,HOME:temp,NODE_OPTIONS:'--require='+preload,NEXT_TELEMETRY_DISABLED:'1',NEXTAUTH_SECRET:token(),NEXTAUTH_URL:origin,NEXT_PUBLIC_APP_URL:origin,MONGODB_URI:mongo.getUri(),TEMP_MAIL_PROVIDER:'mailpace',GROQ_API_KEY:token(),TEMP_MAIL_API_KEY:token(),TEMP_MAIL_DOMAIN:'example.com',TEMP_MAIL_WEBHOOK_SECRET:secret,HEADER_ENCRYPTION_KEY:token(),RATELIMIT_SECRET:token(),CSRF_SECRET:token()
- }})
- let log=''
- for(const stream of [server.stdout,server.stderr])stream.on('data',data=>{log=(log+data).slice(-5000)})
- for(let n=0; n<100;n++){
- if(server.exitCode!==null)throw Error('Test server terminated '+log.split('\n').filter(x=>x.includes('Error:')).map(x=>x.slice(0,120)))
- try{const r=await fetch(origin+'/api/auth/session');assert.equal(r.status,200);break}catch{if(n===99)throw Error('Test website failed startup');await new Promise(r=>setTimeout(r,200))}
- }
- console.log('Disposable Next.js and MongoDB started')
- cpSync(resolve('dist'),dist,{recursive:true})
- const manifest=JSON.parse(readFileSync(join(dist,'manifest.json')))
- manifest.host_permissions=['http://127.0.0.1/*']
- writeFileSync(join(dist,'manifest.json'),JSON.stringify(manifest))
- await build({entryPoints:['panel.js','worker.js'],outdir:dist,bundle:true,minify:true,define:{WEBSITE:JSON.stringify(origin)}})
- context=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,args:['--disable-extensions-except='+dist,'--load-extension='+dist]})
- const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker')
- const panel=await context.newPage()
- panel.setDefaultTimeout(15000)
- const errors=[]
- panel.on('pageerror',e=>errors.push(e.message))
- panel.on('dialog',d=>d.accept())
- await panel.goto('chrome-extension://'+new URL(worker.url()).host+'/index.html')
- const click=label=>panel.getByRole('button',{name:label,exact:true}).first().click()
- const home=async label=>{await click('Back to tools');await click(label)}
- const wait=async phrase=>{await panel.getByText(phrase).first().waitFor()}
- const post=(path,data)=>context.request.post(origin+'/api/'+path,{data})
- const registration=await post('auth/register',{email,password,name:'Integration QA'})
- assert.equal(registration.status(),201)
- const {csrfToken}=await (await context.request.get(origin+'/api/auth/csrf')).json()
- const login=await context.request.post(origin+'/api/auth/callback/credentials',{form:{csrfToken,password,email,json:'true'}})
- assert.equal(login.status(),200)
- await click('Account / Sign in');await wait('Signed in as '+email)
- console.log('Website registration, credential sign-in and extension session passed')
- for(const kind of ['Guest inbox','My inbox']){
- await home('Temp Mail');await click(kind);await click('Create inbox')
- const to=await panel.locator('main strong').first().innerText()
- assert.match(to,/@example.com$/)
- const body=JSON.stringify({id:token(),from:'sender@example.com',to,subject:'Integration code',textBody:'OTP 135790'})
- const delivery=await context.request.post(origin+'/api/temp-mail/webhook',{data:body,headers:{'Content-Type':'application/json','x-mailpace-signature':createHmac('sha256',secret).update(body).digest('hex')}})
- assert.equal(delivery.status(),200)
- assert.deepEqual(await delivery.json(),{ok:true})
- await click('Refresh');await click('Integration code');await wait('Copy 135790');await click('Mark read');await click('Delete message');await wait('No matching messages')
- await click('Delete inbox');await wait('Create inbox')
- console.log(kind+' create, signed delivery, OTP, read and deletion passed')
- }
- await home('Webhooks & Mock APIs')
- await panel.getByPlaceholder('Endpoint name').fill('Integration webhook')
- await click('New webhook');await panel.getByText('Integration webhook',{exact:true}).click()
- const hook=await panel.locator('details[open] pre').first().innerText()
- assert.equal(new URL(hook).origin,origin)
- assert.equal((await context.request.post(hook,{data:{event:'sample'}})).status(),200)
- await click('Watch requests');await wait('Requests · 1')
- await panel.getByText('API generator',{exact:true}).click()
- await panel.getByPlaceholder('Endpoint name').fill('Integration API')
- await panel.getByLabel('Authentication').selectOption('public')
- await click('Create API');await wait('Integration API')
- const apis=await (await context.request.get(origin+'/api/generated-apis')).json()
- assert.equal(new URL(apis.apis[0].publicUrl).origin,origin)
- assert.deepEqual(await (await context.request.get(apis.apis[0].publicUrl)).json(),{ok:true})
- console.log('Webhook capture and generated public API passed')
- const collection=await post('generated-apis',{name:'My collection',authMode:'api-key',source:{type:'collection',collection:'testurls',fields:['name','isActive']},cors:{enabled:true,origins:['https://example.org']},rateLimit:{limit:12,windowMs:60000}})
- assert.equal(collection.status(),201)
- const {api:definition,createdSecret}=await collection.json()
- assert.equal(new URL(definition.publicUrl).origin,origin)
- assert.equal((await context.request.get(definition.publicUrl)).status(),401)
- const response=await context.request.get(definition.publicUrl,{headers:{'x-api-key':createdSecret,origin:'https://example.org'}})
- assert.equal(response.status(),200)
- assert.equal(response.headers()['access-control-allow-origin'],'https://example.org')
- assert.match(await response.text(),/Integration webhook/)
- await context.request.delete(origin+'/api/generated-apis/'+definition.id)
- console.log('API key, CORS, collection retrieval and deletion passed')
- await home('AI Assistant')
- await panel.getByPlaceholder('Ask a development question').fill('Explain HTTP')
- await click('Ask assistant');await wait('Synthetic Groq reply')
- await panel.getByLabel('Assistant task').selectOption('Create API')
- await panel.getByPlaceholder('Ask a development question').fill('Make an example')
- await click('Ask assistant');await wait('Generated by QA')
- console.log('Chat and API generation through website with simulated Groq passed')
- await home('Issues & Debugging')
- await panel.getByPlaceholder('Issue title').fill('Integration issue')
- await panel.getByPlaceholder('Error details').fill('Sample error')
- await click('Create issue');await panel.locator('.result pre').waitFor();await click('Find issues');await panel.getByText(/Integration issue × 1/).click()
- await click('Resolve');await wait('0 issues')
- await panel.getByPlaceholder('Issue title').fill('Analysis example')
- await panel.getByPlaceholder('Error details').fill('Example failure')
- await click('Analyze error');await wait(/Synthetic cause/)
- console.log('Issue creation, search and resolution passed')
- await home('API Tester')
- await panel.getByLabel('Execution mode').selectOption('Direct browser')
- const address=panel.getByPlaceholder('https://example.com')
- await address.fill(echo+'/local');await click('Send request');await wait(/"httpStatus": 200/)
- assert(! (await panel.locator('.result').innerText()).includes('fake-credential'))
- await address.fill(echo+'/items/{{last.id}}');await click('Send request');await wait('/items/73')
- await panel.getByText('WebSocket & event streams',{exact:true}).click()
- const endpoint=panel.getByPlaceholder('wss:// or https://')
- await endpoint.fill(echo.replace('http:','ws:'));await click('Connect');await wait('Connected')
- await panel.getByPlaceholder('Socket message').fill('test');await click('Send socket message');await wait('echo test');await click('Disconnect')
- await endpoint.fill(echo+'/events');await click('Connect');await wait('hello-event');await click('Disconnect')
- assert.deepEqual(errors,[])
- console.log('Direct localhost, chained requests, redaction, WebSocket and SSE passed')
-}catch(err){
- const page=context?.pages().at(-1)
- if(page)console.error('Panel notice:',await page.locator('#notice').textContent({timeout:1000}).catch(()=>''),'Buttons:',await page.locator('main button:visible').allTextContents().catch(()=>[]))
- throw err
-}finally{
- await context?.close()
- if(server?.pid)try{process.kill(-server.pid,'SIGTERM');await Promise.race([once(server,'exit'),new Promise(r=>setTimeout(r,2000))])}catch{}
- mock.closeAllConnections();mock.close()
- await mongo?.stop()
- rmSync(temp,{recursive:true,force:true})
+ }`,
+  );
+  server = spawn(
+    process.execPath,
+    [
+      require.resolve("next/dist/bin/next"),
+      "dev",
+      "-H",
+      "127.0.0.1",
+      "-p",
+      new URL(origin).port,
+    ],
+    {
+      cwd: site,
+      detached: true,
+      env: {
+        PATH: process.env.PATH,
+        HOME: temp,
+        NODE_OPTIONS: "--require=" + preload,
+        NEXT_TELEMETRY_DISABLED: "1",
+        NEXTAUTH_SECRET: token(),
+        NEXTAUTH_URL: origin,
+        NEXT_PUBLIC_APP_URL: origin,
+        MONGODB_URI: mongo.getUri(),
+        TEMP_MAIL_PROVIDER: "mailpace",
+        GROQ_API_KEY: token(),
+        TEMP_MAIL_API_KEY: token(),
+        TEMP_MAIL_DOMAIN: "example.com",
+        TEMP_MAIL_WEBHOOK_SECRET: secret,
+        HEADER_ENCRYPTION_KEY: token(),
+        RATELIMIT_SECRET: token(),
+        CSRF_SECRET: token(),
+      },
+    },
+  );
+  let log = "";
+  for (const stream of [server.stdout, server.stderr])
+    stream.on("data", (data) => {
+      log = (log + data).slice(-5000);
+    });
+  for (let n = 0; n < 100; n++) {
+    if (server.exitCode !== null)
+      throw Error(
+        "Test server terminated " +
+          log
+            .split("\n")
+            .filter((x) => x.includes("Error:"))
+            .map((x) => x.slice(0, 120)),
+      );
+    try {
+      const r = await fetch(origin + "/api/auth/session");
+      assert.equal(r.status, 200);
+      break;
+    } catch {
+      if (n === 99) throw Error("Test website failed startup");
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+  console.log("Disposable Next.js and MongoDB started");
+  cpSync(resolve("dist"), dist, { recursive: true });
+  const manifest = JSON.parse(readFileSync(join(dist, "manifest.json")));
+  manifest.host_permissions = ["http://127.0.0.1/*"];
+  writeFileSync(join(dist, "manifest.json"), JSON.stringify(manifest));
+  await build({
+    entryPoints: ["panel.js", "worker.js"],
+    outdir: dist,
+    bundle: true,
+    minify: true,
+    define: { WEBSITE: JSON.stringify(origin) },
+  });
+  context = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    headless: true,
+    args: ["--disable-extensions-except=" + dist, "--load-extension=" + dist],
+  });
+  const worker =
+    context.serviceWorkers()[0] ||
+    (await context.waitForEvent("serviceworker"));
+  const panel = await context.newPage();
+  panel.setDefaultTimeout(15000);
+  const errors = [];
+  panel.on("pageerror", (e) => errors.push(e.message));
+  panel.on("dialog", (d) => d.accept());
+  await panel.goto(
+    "chrome-extension://" + new URL(worker.url()).host + "/index.html",
+  );
+  const click = (label) =>
+    panel.getByRole("button", { name: label, exact: true }).first().click();
+  const home = async (label) => {
+    await click("Back to tools");
+    await click(label);
+  };
+  const wait = async (phrase) => {
+    await panel.getByText(phrase).first().waitFor();
+  };
+  const post = (path, data) =>
+    context.request.post(origin + "/api/" + path, { data });
+  const registration = await post("auth/register", {
+    email,
+    password,
+    name: "Integration QA",
+  });
+  assert.equal(registration.status(), 201);
+  const { csrfToken } = await (
+    await context.request.get(origin + "/api/auth/csrf")
+  ).json();
+  const login = await context.request.post(
+    origin + "/api/auth/callback/credentials",
+    { form: { csrfToken, password, email, json: "true" } },
+  );
+  assert.equal(login.status(), 200);
+  await click("Account / Sign in");
+  await wait("Signed in as " + email);
+  console.log(
+    "Website registration, credential sign-in and extension session passed",
+  );
+  for (const kind of ["Guest inbox", "My inbox"]) {
+    await home("Temp Mail");
+    await click(kind);
+    await click("Create inbox");
+    const to = await panel.locator("main strong").first().innerText();
+    assert.match(to, /@example.com$/);
+    const body = JSON.stringify({
+      id: token(),
+      from: "sender@example.com",
+      to,
+      subject: "Integration code",
+      textBody: "OTP 135790",
+    });
+    const delivery = await context.request.post(
+      origin + "/api/temp-mail/webhook",
+      {
+        data: body,
+        headers: {
+          "Content-Type": "application/json",
+          "x-mailpace-signature": createHmac("sha256", secret)
+            .update(body)
+            .digest("hex"),
+        },
+      },
+    );
+    assert.equal(delivery.status(), 200);
+    assert.deepEqual(await delivery.json(), { ok: true });
+    await click("Refresh");
+    await click("Integration code");
+    await wait("Copy 135790");
+    await click("Mark read");
+    await click("Delete message");
+    await wait("No matching messages");
+    await click("Delete inbox");
+    await wait("Create inbox");
+    console.log(
+      kind + " create, signed delivery, OTP, read and deletion passed",
+    );
+  }
+  await home("Webhooks & Mock APIs");
+  await panel.getByPlaceholder("Endpoint name").fill("Integration webhook");
+  await click("New webhook");
+  await panel.getByText("Integration webhook", { exact: true }).click();
+  const hook = await panel.locator("details[open] pre").first().innerText();
+  assert.equal(new URL(hook).origin, origin);
+  assert.equal(
+    (await context.request.post(hook, { data: { event: "sample" } })).status(),
+    200,
+  );
+  await click("Watch requests");
+  await wait("Requests · 1");
+  await panel.getByText("API generator", { exact: true }).click();
+  await panel.getByPlaceholder("Endpoint name").fill("Integration API");
+  await panel.getByLabel("Authentication").selectOption("public");
+  await click("Create API");
+  await wait("Integration API");
+  const apis = await (
+    await context.request.get(origin + "/api/generated-apis")
+  ).json();
+  assert.equal(new URL(apis.apis[0].publicUrl).origin, origin);
+  assert.deepEqual(
+    await (await context.request.get(apis.apis[0].publicUrl)).json(),
+    { ok: true },
+  );
+  console.log("Webhook capture and generated public API passed");
+  const collection = await post("generated-apis", {
+    name: "My collection",
+    authMode: "api-key",
+    source: {
+      type: "collection",
+      collection: "testurls",
+      fields: ["name", "isActive"],
+    },
+    cors: { enabled: true, origins: ["https://example.org"] },
+    rateLimit: { limit: 12, windowMs: 60000 },
+  });
+  assert.equal(collection.status(), 201);
+  const { api: definition, createdSecret } = await collection.json();
+  assert.equal(new URL(definition.publicUrl).origin, origin);
+  assert.equal((await context.request.get(definition.publicUrl)).status(), 401);
+  const response = await context.request.get(definition.publicUrl, {
+    headers: { "x-api-key": createdSecret, origin: "https://example.org" },
+  });
+  assert.equal(response.status(), 200);
+  assert.equal(
+    response.headers()["access-control-allow-origin"],
+    "https://example.org",
+  );
+  assert.match(await response.text(), /Integration webhook/);
+  await context.request.delete(origin + "/api/generated-apis/" + definition.id);
+  const proxy = await post("generated-apis", {
+    name: "Proxy QA",
+    authMode: "public",
+    source: {
+      type: "internal",
+      url: "https://example.com/items",
+      method: "GET",
+    },
+  });
+  assert.equal(proxy.status(), 201);
+  const { api: proxyInfo } = await proxy.json();
+  assert.equal(new URL(proxyInfo.publicUrl).origin, origin);
+  assert.match(
+    await (await context.request.get(proxyInfo.publicUrl)).text(),
+    /mockId/,
+  );
+  const rotate = await post(
+    "generated-apis/" + proxyInfo.id + "/regenerate",
+    {},
+  );
+  assert.equal(rotate.status(), 200);
+  assert.notEqual((await rotate.json()).publicUrl, proxyInfo.publicUrl);
+  await context.request.delete(origin + "/api/generated-apis/" + proxyInfo.id);
+  console.log(
+    "API key, CORS, collection, proxy, URL rotation and deletion passed",
+  );
+  await home("AI Assistant");
+  await panel
+    .getByPlaceholder("Ask a development question")
+    .fill("Explain HTTP");
+  await click("Ask assistant");
+  await wait("Synthetic Groq reply");
+  await panel.getByLabel("Assistant task").selectOption("Create API");
+  await panel
+    .getByPlaceholder("Ask a development question")
+    .fill("Make an example");
+  await click("Ask assistant");
+  await wait("Generated by QA");
+  console.log(
+    "Chat and API generation through website with simulated Groq passed",
+  );
+  await home("Issues & Debugging");
+  await panel.getByPlaceholder("Issue title").fill("Integration issue");
+  await panel.getByPlaceholder("Error details").fill("Sample error");
+  await click("Create issue");
+  await panel.locator(".result pre").waitFor();
+  await click("Find issues");
+  await panel.getByText(/Integration issue × 1/).click();
+  await click("Resolve");
+  await wait("0 issues");
+  await panel.getByPlaceholder("Issue title").fill("Analysis example");
+  await panel.getByPlaceholder("Error details").fill("Example failure");
+  await click("Analyze error");
+  await wait(/Synthetic cause/);
+  console.log("Issue creation, search and resolution passed");
+  await home("API Tester");
+  const serverAddress = panel.getByPlaceholder("https://example.com");
+  await serverAddress.fill("https://example.com/items");
+  await click("Send request");
+  await wait(/"mockId": 92/);
+  await panel.getByText("Assertions & response tools", { exact: true }).click();
+  await panel
+    .getByPlaceholder("Expected JSON path, e.g. data.name")
+    .fill("mockId");
+  await panel.getByPlaceholder("Expected value").fill("92");
+  await click("Check response");
+  await wait(/"field": true/);
+  await click("Create issue");
+  await click("Create issue");
+  await panel.locator(".result pre").waitFor();
+  await click("Find issues");
+  await panel.getByText(/GET \/items × 1/).click();
+  await click("Retry");
+  await wait(/"retriedAt"/);
+  console.log(
+    "Server mode, response assertions, API-to-issue and retry passed",
+  );
+  await home("API Tester");
+  await panel.getByLabel("Execution mode").selectOption("Direct browser");
+  const address = panel.getByPlaceholder("https://example.com");
+  await address.fill(echo + "/local");
+  await click("Send request");
+  await wait(/"httpStatus": 200/);
+  assert(
+    !(await panel.locator(".result").innerText()).includes("fake-credential"),
+  );
+  await address.fill(echo + "/items/{{last.id}}");
+  await click("Send request");
+  await wait("/items/73");
+  await panel.getByText("WebSocket & event streams", { exact: true }).click();
+  const endpoint = panel.getByPlaceholder("wss:// or https://");
+  await endpoint.fill(echo.replace("http:", "ws:"));
+  await click("Connect");
+  await wait("Connected");
+  await panel.getByPlaceholder("Socket message").fill("test");
+  await click("Send socket message");
+  await wait("echo test");
+  await click("Disconnect");
+  await endpoint.fill(echo + "/events");
+  await click("Connect");
+  await wait("hello-event");
+  await click("Disconnect");
+  assert.deepEqual(errors, []);
+  console.log(
+    "Direct localhost, chained requests, redaction, WebSocket and SSE passed",
+  );
+} catch (err) {
+  const page = context?.pages().at(-1);
+  if (page)
+    console.error(
+      "Panel notice:",
+      await page
+        .locator("#notice")
+        .textContent({ timeout: 1000 })
+        .catch(() => ""),
+      "Buttons:",
+      await page
+        .locator("main button:visible")
+        .allTextContents()
+        .catch(() => []),
+    );
+  throw err;
+} finally {
+  await context?.close();
+  if (server?.pid)
+    try {
+      process.kill(-server.pid, "SIGTERM");
+      await Promise.race([
+        once(server, "exit"),
+        new Promise((r) => setTimeout(r, 2000)),
+      ]);
+    } catch {}
+  mock.closeAllConnections();
+  mock.close();
+  await mongo?.stop();
+  rmSync(temp, { recursive: true, force: true });
 }

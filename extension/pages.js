@@ -307,17 +307,32 @@ async function inspect(kind, opts) {
             db.close();
             return;
           }
-          const data=db.transaction(opts.store).objectStore(opts.store).openCursor()
-          const records=[];let offset=(opts.page-1)*20
-          data.onsuccess=()=>{
-            const cursor=data.result
-            if(!cursor){resolve({records,more:false});return}
-            if(offset){const skip=offset;offset=0;cursor.advance(skip);return}
-            if(records.length===20){resolve({records,more:true});return}
-            records.push({key:cursor.key,value:cursor.value})
-            cursor.continue()
-          }
-          data.onerror=()=>resolve("Read failed")
+          const data = db
+            .transaction(opts.store)
+            .objectStore(opts.store)
+            .openCursor();
+          const records = [];
+          let offset = (opts.page - 1) * 20;
+          data.onsuccess = () => {
+            const cursor = data.result;
+            if (!cursor) {
+              resolve({ records, more: false });
+              return;
+            }
+            if (offset) {
+              const skip = offset;
+              offset = 0;
+              cursor.advance(skip);
+              return;
+            }
+            if (records.length === 20) {
+              resolve({ records, more: true });
+              return;
+            }
+            records.push({ key: cursor.key, value: cursor.value });
+            cursor.continue();
+          };
+          data.onerror = () => resolve("Read failed");
           db.close();
         };
       });
@@ -367,15 +382,31 @@ export function pages(id, c) {
       links = el("section", "stack");
     add(
       actions(["SEO", "Accessibility", "Images", "PWA"]),
-      act("Run accessibility audit",async()=>{
-        const target={tabId:(await tab()).id}
-        await chrome.scripting.executeScript({target,files:["axe.min.js"]})
-        const [report]=await chrome.scripting.executeScript({target,func:async()=>{
-          const result=await globalThis.axe.run(document,{iframes:false,resultTypes:["violations","incomplete"]})
-          return {checksPassed:result.passes.length,manualReview:result.incomplete.map(r=>r.id),violations:result.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,reference:v.helpUrl,targets:v.nodes.map(n=>n.target)}))}
-        }})
-        if(!report.result)throw Error("Audit unavailable on this tab")
-        return report.result
+      act("Run accessibility audit", async () => {
+        const target = { tabId: (await tab()).id };
+        await chrome.scripting.executeScript({ target, files: ["axe.min.js"] });
+        const [report] = await chrome.scripting.executeScript({
+          target,
+          func: async () => {
+            const result = await globalThis.axe.run(document, {
+              iframes: false,
+              resultTypes: ["violations", "incomplete"],
+            });
+            return {
+              checksPassed: result.passes.length,
+              manualReview: result.incomplete.map((r) => r.id),
+              violations: result.violations.map((v) => ({
+                id: v.id,
+                impact: v.impact,
+                help: v.help,
+                reference: v.helpUrl,
+                targets: v.nodes.map((n) => n.target),
+              })),
+            };
+          },
+        });
+        if (!report.result) throw Error("Audit unavailable on this tab");
+        return report.result;
       }),
       act("Performance", async () => {
         const active = await tab();
@@ -440,32 +471,51 @@ export function pages(id, c) {
     const selector = input("CSS selector", "body"),
       style = field("Temporary CSS"),
       svg = field("SVG markup");
-    const previous=new Map()
-    c.signal.addEventListener("abort",()=>{
-      for(const {target,css} of previous.values())chrome.scripting.removeCSS({target,css}).catch(()=>{})
-      previous.clear()
-    })
+    const previous = new Map();
+    c.signal.addEventListener("abort", () => {
+      for (const { target, css } of previous.values())
+        chrome.scripting.removeCSS({ target, css }).catch(() => {});
+      previous.clear();
+    });
     async function inject(name, value) {
       const t = await tab(),
         target = { tabId: t.id },
         key = t.id + name;
       const old = previous.get(key);
-      if(old)await chrome.scripting.removeCSS(old);
+      if (old) await chrome.scripting.removeCSS(old);
       previous.delete(key);
       if (old?.css === value || !value) return "Overlay removed";
       if (/@|url\s*\(|image-set|\\|\/\*/i.test(value))
         throw Error("Use local styles only.");
       await chrome.scripting.insertCSS({ target, css: value });
-      previous.set(key,{target,css:value});
+      previous.set(key, { target, css: value });
       return "Applied until removed, tool exit or page reload";
     }
     const a = input("Start color", "#7945ee"),
       b = input("End color", "#f6e5ff"),
       size = input("Spacing in px", "12"),
       cols = input("Columns", "3");
-    const width=input("Preview width in px","375"),height=input("Preview height in px","812")
-    const flex=select("Flex direction",["row","column","row-reverse","column-reverse"]),alignment=select("Justify content",["flex-start","center","space-between","space-evenly","flex-end"]),angle=input("Angle in degrees","120")
-    const preset=(label,w,h)=>button(label,()=>{width.value=w;height.value=h})
+    const width = input("Preview width in px", "375"),
+      height = input("Preview height in px", "812");
+    const flex = select("Flex direction", [
+        "row",
+        "column",
+        "row-reverse",
+        "column-reverse",
+      ]),
+      alignment = select("Justify content", [
+        "flex-start",
+        "center",
+        "space-between",
+        "space-evenly",
+        "flex-end",
+      ]),
+      angle = input("Angle in degrees", "120");
+    const preset = (label, w, h) =>
+      button(label, () => {
+        width.value = w;
+        height.value = h;
+      });
     add(
       selector,
       bar(
@@ -495,7 +545,14 @@ export function pages(id, c) {
         ),
         style,
         act("Apply / remove", () => inject("edit", style.value)),
-        bar(preset("Phone",390,844),preset("Tablet",768,1024),preset("Desktop",1440,900)),p("Window width and height in pixels"),width,height,
+        bar(
+          preset("Phone", 390, 844),
+          preset("Tablet", 768, 1024),
+          preset("Desktop", 1440, 900),
+        ),
+        p("Window width and height in pixels"),
+        width,
+        height,
         button("Open responsive window", async () => {
           remote();
           const t = await tab();
@@ -503,7 +560,7 @@ export function pages(id, c) {
             url: t.url,
             type: "popup",
             width: Math.min(1800, Math.max(300, +width.value)),
-            height:Math.min(1800,Math.max(300,+height.value)),
+            height: Math.min(1800, Math.max(300, +height.value)),
           });
         }),
       ),
@@ -513,11 +570,16 @@ export function pages(id, c) {
         a,
         b,
         size,
-        cols,flex,alignment,angle,
+        cols,
+        flex,
+        alignment,
+        angle,
         act("Preview CSS", () => {
           const d = el("div", "stack"),
             code =
-              "background:linear-gradient("+Number(angle.value)+"deg," +
+              "background:linear-gradient(" +
+              Number(angle.value) +
+              "deg," +
               formatHex(a.value) +
               "," +
               formatHex(b.value) +
@@ -534,7 +596,13 @@ export function pages(id, c) {
               "px;";
           for (const css of [
             layout,
-            "display:flex;flex-direction:"+flex.value+";justify-content:"+alignment.value+";flex-wrap:wrap;gap:" + Number(size.value) + "px;",
+            "display:flex;flex-direction:" +
+              flex.value +
+              ";justify-content:" +
+              alignment.value +
+              ";flex-wrap:wrap;gap:" +
+              Number(size.value) +
+              "px;",
           ]) {
             const sample = el("div");
             sample.style.cssText = css;
@@ -575,7 +643,10 @@ export function pages(id, c) {
       key = input("Storage key"),
       value = field("New value"),
       db = input("Database name"),
-      table = input("Object store"),dbPage=input("Record page","1");dbPage.type="number";dbPage.min=1;
+      table = input("Object store"),
+      dbPage = input("Record page", "1");
+    dbPage.type = "number";
+    dbPage.min = 1;
     const url = input("URL"),
       params = input("Query string"),
       origin = input("Environment origin");
@@ -584,7 +655,19 @@ export function pages(id, c) {
       bookmarks.replaceChildren();
       for (const u of await load("bookmarks"))
         bookmarks.append(
-          bar(button(u,()=>{remote();window.open(http(u),"_blank","noopener")}),button("Remove bookmark",async()=>{await store("bookmarks",(await load("bookmarks")).filter(item=>item!==u));update()})),
+          bar(
+            button(u, () => {
+              remote();
+              window.open(http(u), "_blank", "noopener");
+            }),
+            button("Remove bookmark", async () => {
+              await store(
+                "bookmarks",
+                (await load("bookmarks")).filter((item) => item !== u),
+              );
+              update();
+            }),
+          ),
         );
     }
     update();
@@ -622,11 +705,14 @@ export function pages(id, c) {
         "Storage & website",
         actions(["Storage usage", "Cache", "Databases", "PWA", "Frameworks"]),
         db,
-        table,p("Page of 20 records"),dbPage,
+        table,
+        p("Page of 20 records"),
+        dbPage,
         act("Browse database", async () =>
           redact(
             await run(inspect, "Browse database", {
-              page:Math.max(1,Math.trunc(Number(dbPage.value)||1)),db:db.value,
+              page: Math.max(1, Math.trunc(Number(dbPage.value) || 1)),
+              db: db.value,
               store: table.value,
             }),
           ),
@@ -696,7 +782,10 @@ export function pages(id, c) {
           }),
           button("Bookmark", async () => {
             await store("bookmarks", [
-              ...new Set([...(await load("bookmarks")), redact(http(url.value).href)]),
+              ...new Set([
+                ...(await load("bookmarks")),
+                redact(http(url.value).href),
+              ]),
             ]);
             update();
           }),

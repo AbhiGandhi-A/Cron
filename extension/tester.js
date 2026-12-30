@@ -1,4 +1,4 @@
-import {importCollection,exportCollection,operations} from './formats.js';
+import { importCollection, exportCollection, operations } from "./formats.js";
 import { api } from "./backend.js";
 import {
   parse,
@@ -30,9 +30,9 @@ export function curl(s) {
   while (parts.length) {
     const v = parts.shift();
     if (["-H", "--header"].includes(v)) {
-      const h = parts.shift()||"",
+      const h = parts.shift() || "",
         idx = h.indexOf(":");
-      if(idx<1)throw Error("Expected a header name followed by a colon");
+      if (idx < 1) throw Error("Expected a header name followed by a colon");
       headers[h.slice(0, idx)] = h.slice(idx + 1).trim();
     } else if (["-X", "--request"].includes(v))
       method = parts.shift().toUpperCase();
@@ -167,16 +167,24 @@ export function tester(c) {
         return String(item);
       });
     }
-    const u = http(expand(url.value)); u.hash=""
+    const u = http(expand(url.value));
+    u.hash = "";
     for (const [k, v] of new URLSearchParams(expand(params.value)))
       u.searchParams.append(k, v);
     const h = parse(expand(headers.value));
-    if(!h||typeof h!=="object"||Array.isArray(h)||Object.values(h).some(v=>typeof v!=="string"))throw Error("Headers must be a JSON object with text values.")
-    new Headers(h)
-    if(auth.value!=="None"&&!credential.value)throw Error("Enter a credential or choose None.")
+    if (
+      !h ||
+      typeof h !== "object" ||
+      Array.isArray(h) ||
+      Object.values(h).some((v) => typeof v !== "string")
+    )
+      throw Error("Headers must be a JSON object with text values.");
+    new Headers(h);
+    if (auth.value !== "None" && !credential.value)
+      throw Error("Enter a credential or choose None.");
     if (auth.value === "API key") {
-      new Headers([[key.value,credential.value]])
-      h[key.value]=credential.value;
+      new Headers([[key.value, credential.value]]);
+      h[key.value] = credential.value;
     }
     if (auth.value === "Bearer") h.Authorization = "Bearer " + credential.value;
     if (auth.value === "Basic")
@@ -208,11 +216,12 @@ export function tester(c) {
   }
   function apply(r) {
     method.value = r.method || "GET";
-    if(!method.value)throw Error("Unsupported method");
-    if(/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(r.url))mode.value="Direct browser";
+    if (!method.value) throw Error("Unsupported method");
+    if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(r.url))
+      mode.value = "Direct browser";
     url.value = r.url || "";
     headers.value = json(r.headers || {});
-    params.value = r.params||"";
+    params.value = r.params || "";
     body.value = pretty(r.body ?? "");
     auth.value = "None";
     credential.value = "";
@@ -295,8 +304,10 @@ export function tester(c) {
         errorMessage,
       };
     }
-    if(typeof result.responseBody==="string"){
-      try {result.responseBody=parse(result.responseBody)}catch{}
+    if (typeof result.responseBody === "string") {
+      try {
+        result.responseBody = parse(result.responseBody);
+      } catch {}
     }
     previous = last;
     last = result;
@@ -356,17 +367,55 @@ export function tester(c) {
       )
       .join("\n\n");
   }
-  const lang=select("Code language",["JavaScript","Python","cURL","PHP","Node.js"])
+  const lang = select("Code language", [
+    "JavaScript",
+    "Python",
+    "cURL",
+    "PHP",
+    "Node.js",
+  ]);
   function code() {
     const r = safe(request());
     if (lang.value === "cURL") return asCurl(r);
-    if(lang.value==="PHP"){
-      const php=v=>"'"+v.replaceAll(String.fromCharCode(92),String.fromCharCode(92).repeat(2)).replaceAll("'",String.fromCharCode(92)+"'")+"'"
-      const options=["CURLOPT_RETURNTRANSFER => true","CURLOPT_CUSTOMREQUEST => "+php(r.method),"CURLOPT_HTTPHEADER => ["+Object.entries(r.headers).map(([key,value])=>php(key+": "+value)).join(", ")+"]"]
-      if(r.body)options.push("CURLOPT_POSTFIELDS => "+php(r.body))
-      return ["<?php","$ch = curl_init("+php(r.url)+");","curl_setopt_array($ch, ["+options.join(", ")+"]);","echo curl_exec($ch);"].join(String.fromCharCode(10))
+    if (lang.value === "PHP") {
+      const php = (v) =>
+        "'" +
+        v
+          .replaceAll(
+            String.fromCharCode(92),
+            String.fromCharCode(92).repeat(2),
+          )
+          .replaceAll("'", String.fromCharCode(92) + "'") +
+        "'";
+      const options = [
+        "CURLOPT_RETURNTRANSFER => true",
+        "CURLOPT_CUSTOMREQUEST => " + php(r.method),
+        "CURLOPT_HTTPHEADER => [" +
+          Object.entries(r.headers)
+            .map(([key, value]) => php(key + ": " + value))
+            .join(", ") +
+          "]",
+      ];
+      if (r.body) options.push("CURLOPT_POSTFIELDS => " + php(r.body));
+      return [
+        "<?php",
+        "$ch = curl_init(" + php(r.url) + ");",
+        "curl_setopt_array($ch, [" + options.join(", ") + "]);",
+        "echo curl_exec($ch);",
+      ].join(String.fromCharCode(10));
     }
-    if(lang.value==="Node.js")return "const response = await fetch("+json(r.url)+", "+json({method:r.method,headers:r.headers,body:r.body||undefined})+"); console.log(await response.text());"
+    if (lang.value === "Node.js")
+      return (
+        "const response = await fetch(" +
+        json(r.url) +
+        ", " +
+        json({
+          method: r.method,
+          headers: r.headers,
+          body: r.body || undefined,
+        }) +
+        "); console.log(await response.text());"
+      );
     return lang.value === "JavaScript"
       ? "await fetch(" +
           json(r.url) +
@@ -390,21 +439,44 @@ export function tester(c) {
   const io = group(
     "cURL, Postman & OpenAPI",
     exchange,
-    (()=>{const file=input("Load Postman or OpenAPI file");file.type="file";file.accept=".yaml,.yml,.json";file.onchange=async()=>{if(file.files[0])exchange.value=await file.files[0].text()};return file})(),
+    (() => {
+      const file = input("Load Postman or OpenAPI file");
+      file.type = "file";
+      file.accept = ".yaml,.yml,.json";
+      file.onchange = async () => {
+        if (file.files[0]) exchange.value = await file.files[0].text();
+      };
+      return file;
+    })(),
     bar(
       button("Import cURL", () => apply(curl(exchange.value))),
       act("Export cURL", () => asCurl(safe(request()))),
     ),
     button("Import Postman", async () => {
-      const rows=importCollection(exchange.value,collection.value)
-      await store('collection',[...rows,...await load('collection')])
-      await list('collection');toast(rows.length+' requests imported')
+      const rows = importCollection(exchange.value, collection.value);
+      await store("collection", [...rows, ...(await load("collection"))]);
+      await list("collection");
+      toast(rows.length + " requests imported");
     }),
-    button('Export Postman',async()=>download('collection.json',exportCollection(await load('collection'),collection.value))),
-    act('Explore OpenAPI',()=>{
-      const div=el('div','stack')
-      for(const {method,path,def,request} of operations(exchange.value)){
-       div.append(group(method+' '+path,el('pre','',json(redact(def))),button('Use operation',()=>{apply(request);url.scrollIntoView({block:'center'})})))
+    button("Export Postman", async () =>
+      download(
+        "collection.json",
+        exportCollection(await load("collection"), collection.value),
+      ),
+    ),
+    act("Explore OpenAPI", () => {
+      const div = el("div", "stack");
+      for (const { method, path, def, request } of operations(exchange.value)) {
+        div.append(
+          group(
+            method + " " + path,
+            el("pre", "", json(redact(def))),
+            button("Use operation", () => {
+              apply(request);
+              url.scrollIntoView({ block: "center" });
+            }),
+          ),
+        );
       }
       return div;
     }),

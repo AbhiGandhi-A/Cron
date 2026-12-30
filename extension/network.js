@@ -1,4 +1,5 @@
-import {importHar,exportHar,redirectPaths} from "./har.js";import {asCurl} from "./tester.js";
+import { importHar, exportHar, redirectPaths } from "./har.js";
+import { asCurl } from "./tester.js";
 import { tab, run, redact, download, json } from "./shared.js";
 import { difference } from "./studio.js";
 export function network(c) {
@@ -68,7 +69,10 @@ export function network(c) {
         el("pre", "", json(r)),
         bar(
           button("Edit request", () => go("api", r)),
-          button("Copy cURL", async()=>{await navigator.clipboard.writeText(asCurl(redact(r)));c.toast("Copied sanitized request")}),
+          button("Copy cURL", async () => {
+            await navigator.clipboard.writeText(asCurl(redact(r)));
+            c.toast("Copied sanitized request");
+          }),
           button("Set baseline", () => {
             baseline = r.body || r.response || "";
           }),
@@ -87,7 +91,7 @@ export function network(c) {
     try {
       stop();
       const har = JSON.parse(await file.files[0].text());
-      rows=importHar(har);
+      rows = importHar(har);
       render();
     } catch {
       c.toast("Invalid HAR file");
@@ -262,9 +266,16 @@ export function network(c) {
     group(
       "HAR import & export",
       file,
-      button("Export HAR",()=>download("network.har",exportHar(rows))),
-      button("Include sanitized JSON",()=>{if(confirm("Export captured JSON samples? Sensitive data may remain. Review before sharing."))download("network.har",exportHar(rows,true))}),
-      act("Redirect chains",()=>redirectPaths(rows)),
+      button("Export HAR", () => download("network.har", exportHar(rows))),
+      button("Include sanitized JSON", () => {
+        if (
+          confirm(
+            "Export captured JSON samples? Sensitive data may remain. Review before sharing.",
+          )
+        )
+          download("network.har", exportHar(rows, true));
+      }),
+      act("Redirect chains", () => redirectPaths(rows)),
       act("Endpoint list", () => [...new Set(rows.map((x) => x.url))]),
     ),
     filter,

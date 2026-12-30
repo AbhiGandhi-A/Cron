@@ -21,7 +21,38 @@ chrome.contextMenus.onClicked.addListener(
   },
 );
 
-import {checkWatches} from './alerts.js'
-chrome.alarms.onAlarm.addListener(alarm=>{
- if(alarm.name==='inbox-watch')return checkWatches(chrome,WEBSITE)
-})
+import { checkWatches } from "./alerts.js";
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === "inbox-watch") return checkWatches(chrome, WEBSITE);
+});
+
+// Open synchronously in the user gesture from the edge button.
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (
+    message.type !== "open-toolbox" ||
+    sender.id !== chrome.runtime.id ||
+    !sender.tab ||
+    sender.frameId !== 0
+  )
+    return;
+  chrome.sidePanel.open({ windowId: sender.tab.windowId }).then(
+    () => reply({ ok: true }),
+    () => reply({ ok: false }),
+  );
+  return true;
+});
+chrome.tabs.onRemoved.addListener(async (tabId, { windowId }) => {
+  const key = "minimized:" + windowId;
+  if ((await chrome.storage.session.get(key))[key]?.tabId === tabId)
+    await chrome.storage.session.remove(key);
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "session") return;
+  for (const [key, { oldValue }] of Object.entries(changes)) {
+    if (key.startsWith("minimized:") && oldValue?.tabId != null) {
+      chrome.tabs
+        .sendMessage(oldValue.tabId, { type: "remove-edge", key })
+        .catch(() => {});
+    }
+  }
+});

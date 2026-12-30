@@ -1,3 +1,4 @@
+import { minimize, restore } from "./minimize.js";
 import {
   createElement,
   CodeXml,
@@ -213,8 +214,12 @@ function renderHeader() {
   toggle.append(el("span"));
   const brand = symbol(CodeXml, "Home", () => go(""));
   brand.className = "brand";
+  const collapse = symbol(ChevronDown, "Minimize toolbox", () =>
+    minimize({ installed, page, main, query, workspace: space().name }),
+  );
+  collapse.className = "collapse";
   header.replaceChildren(
-    bar(brand, el("h1", "", "Developer Toolbox"), toggle, settings()),
+    bar(brand, el("h1", "", "Developer Toolbox"), toggle, collapse, settings()),
   );
   if (page) return;
   const search = el("label", "search"),
@@ -247,14 +252,13 @@ function renderFooter() {
     "row",
     UserRound,
   );
-  account.append(icon(ChevronRight));
+  account.className = "account";
   footer.replaceChildren(
     bar(
       selector,
       btn("Privacy", () => go("privacy"), "", ShieldCheck),
-      settings(),
+      account,
     ),
-    account,
   );
 }
 function home() {
@@ -269,7 +273,9 @@ function home() {
       const [, name, image, short] = find(id);
       grid.append(btn(short || name, () => go(id), "", image));
     }
-    main.append(el("h2", "", "Favorites"), grid);
+    const heading = el("h2", "favorites", "Favorites");
+    heading.prepend(icon(Star));
+    main.append(heading, grid);
   }
   const sections = ["Development", "Utilities", "Website tools", "Assistant"];
   let last;
@@ -466,15 +472,19 @@ function go(id, selection = "") {
     view.append(
       btn(
         "Local-only mode " + (localStorage.localOnly ? "on" : "off"),
-        () => {
+        async () => {
           if (localStorage.localOnly) localStorage.removeItem("localOnly");
           else {
- localStorage.localOnly="yes"
- if(installed){
- chrome.storage.session.remove(["watch:guest-mail","watch:temp-mail","watch:webhook"])
- chrome.alarms.clear("inbox-watch")
- }
-}
+            localStorage.localOnly = "yes";
+            if (installed) {
+              await chrome.storage.session.remove([
+                "watch:guest-mail",
+                "watch:temp-mail",
+                "watch:webhook",
+              ]);
+              await chrome.alarms.clear("inbox-watch");
+            }
+          }
           go(id);
         },
         "outline",
@@ -499,6 +509,19 @@ function go(id, selection = "") {
     );
     if (installed)
       view.append(
+        btn(
+          "Stop all background alerts",
+          async () => {
+            await chrome.storage.session.remove([
+              "watch:guest-mail",
+              "watch:temp-mail",
+              "watch:webhook",
+            ]);
+            await chrome.alarms.clear("inbox-watch");
+            toast("Alerts stopped");
+          },
+          "outline",
+        ),
         btn(
           "Manage extension permissions",
           () =>
@@ -672,6 +695,15 @@ go("");
 if (installed) {
   window.addEventListener("pagehide", () => controller?.abort());
   chrome.windows.getCurrent().then(async (win) => {
+    await restore(
+      win,
+      space().name,
+      (id, search) => {
+        query = search;
+        go(id);
+      },
+      main,
+    );
     const key = "selection" + win.id;
     function consume(data) {
       if (!data) return;

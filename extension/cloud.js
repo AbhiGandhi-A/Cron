@@ -1,4 +1,4 @@
-import { db, redact, json, remote, http } from "./shared.js";
+import { db, redact, json, remote, http, download } from "./shared.js";
 export function cloudControls({
   view,
   space,
@@ -60,6 +60,9 @@ export function cloudControls({
     snippets: await load("snippets"),
     templates: await load("templates"),
     tasks: await load("tasks"),
+    bookmarks: await load("bookmarks"),
+    environments: await load("environments"),
+    profiles: await load("profiles"),
   });
   const preview = (fn) => async () => {
     file.value = "";
@@ -147,6 +150,13 @@ export function cloudControls({
       preview(() => load("collection")),
     ),
     action("Prepare workspace backup", preview(snapshot)),
+    action("Download workspace backup", async () =>
+      download("workspace.json", redact(await snapshot())),
+    ),
+    action(
+      "Prepare snippets",
+      preview(() => load("snippets")),
+    ),
     action(
       "Prepare API docs",
       preview(async () =>
@@ -189,7 +199,28 @@ export function cloudControls({
       toast("Imported");
     }),
     action("Restore workspace from downloaded file", async () => {
+      if (!file.files[0]) throw Error("Choose a workspace file first.");
       const data = JSON.parse(await file.files[0].text());
+      if (!data || typeof data !== "object") throw Error("Invalid backup");
+      for (const key of ["bookmarks", "environments", "profiles"])
+        if (!Object.hasOwn(data, key)) data[key] = [];
+      if (
+        !Array.isArray(data.bookmarks) ||
+        !data.bookmarks.every((x) => typeof x === "string" && http(x)) ||
+        !Array.isArray(data.environments) ||
+        !data.environments.every(
+          (x) =>
+            typeof x?.name === "string" && x.vars && typeof x.vars === "object",
+        ) ||
+        !Array.isArray(data.profiles) ||
+        !data.profiles.every(
+          (x) =>
+            typeof x?.name === "string" &&
+            Array.isArray(x.data) &&
+            typeof x.template === "string",
+        )
+      )
+        throw Error("Invalid workspace contents");
       if (
         typeof data.notes !== "string" ||
         !["snippets", "collection", "templates", "tasks"].every((k) =>
@@ -209,7 +240,7 @@ export function cloudControls({
         throw Error("Invalid workspace records");
       if (
         !confirm(
-          "Replace notes, favorites, snippets, tasks, templates and request collection in this workspace?",
+          "Replace saved workspace data with this backup? Request history and AI conversations stay on this device.",
         )
       )
         return;
@@ -217,8 +248,16 @@ export function cloudControls({
       if (Array.isArray(data.favorites))
         space.favorites = data.favorites.filter(find);
       save();
-      for (const k of ["snippets", "collection", "templates", "tasks"])
-        await store(k, data[k]);
+      for (const k of [
+        "snippets",
+        "collection",
+        "templates",
+        "tasks",
+        "environments",
+        "profiles",
+        "bookmarks",
+      ])
+        await store(k, redact(data[k]));
       go("");
     }),
   );

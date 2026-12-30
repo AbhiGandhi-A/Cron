@@ -483,4 +483,109 @@ iframe {
   border: 0;
   background: white;
 }
-[hidden]{display:none!important} summary{overflow-wrap:anywhere}
+[hidden] {
+  display: none !important;
+}
+summary {
+  overflow-wrap: anywhere;
+}
+
+/* Compact side panel */
+header {
+  padding-top: 10px;
+}
+header .bar,
+footer .bar {
+  gap: 5px;
+}
+header .bar button:not(.switch) {
+  padding: 5px;
+}
+header .search {
+  height: 36px;
+  margin-top: 10px;
+  border-radius: 7px;
+}
+main > h2 {
+  margin: clamp(10px, 2vh, 19px) 3px 5px;
+  font-size: 12px;
+}
+main > .row {
+  min-height: 0;
+  padding: clamp(3px, 0.75vh, 8px) 9px;
+  font-size: 14px;
+  gap: 11px;
+}
+main > .row svg {
+  height: 18px;
+  width: 18px;
+}
+.favorites {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.favorites svg {
+  width: 15px;
+  height: 15px;
+  fill: #ffd65c;
+}
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.grid button {
+  padding: 5px 7px;
+  font-size: clamp(11px, 3vw, 13px);
+  justify-content: center;
+  flex: 1 0 auto;
+  background: var(--soft);
+  border-color: #ad83f9;
+  border-radius: 7px;
+}
+.grid button:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.grid button svg,
+footer .outline svg:last-child {
+  display: none;
+}
+footer {
+  padding: 6px 9px;
+}
+footer .bar {
+  margin: 0;
+  font-size: clamp(11px, 3.1vw, 13px);
+}
+footer .bar button {
+  gap: 4px;
+  white-space: nowrap;
+  padding: 7px 5px;
+}
+footer .bar svg {
+  width: 16px;
+  height: 16px;
+}
+footer .outline {
+  min-width: 0;
+  border: none;
+}
+@media (max-width: 370px) {
+  #panel {
+    --pad: 10px;
+  }
+  header .switch span {
+    display: none;
+  }
+  footer .bar {
+    gap: 0;
+  }
+  footer .bar > button + button {
+    padding: 6px 4px;
+  }
+}

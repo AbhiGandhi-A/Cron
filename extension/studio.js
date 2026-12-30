@@ -1,6 +1,6 @@
 import { minify as jsMin } from "terser";
 import { minify as cssMin } from "csso";
-import {schema,type,model} from "./models.js";
+import { schema, type, model } from "./models.js";
 import Papa from "papaparse";
 import YAML from "yaml";
 import { jsonrepair } from "jsonrepair";
@@ -117,28 +117,49 @@ export function studio(id, c) {
   const actions = (ops) =>
     bar(
       ...entries(ops).map(([label, fn]) =>
-        button(label, async () => { c.view.querySelector(".result")?.remove(); show(await fn()) }),
+        button(label, async () => {
+          c.view.querySelector(".result")?.remove();
+          show(await fn());
+        }),
       ),
     );
   function table(data, edit = false) {
     const div = el("div"),
       filter = input("Filter rows"),
       tbl = el("table");
-    const rows = (Array.isArray(data) ? data : [data]).map(x=>x&&typeof x==="object"?x:{value:x});
+    const rows = (Array.isArray(data) ? data : [data]).map((x) =>
+      x && typeof x === "object" ? x : { value: x },
+    );
     const keys = [...new Set(rows.flatMap((x) => Object.keys(x)))];
-    const pager=el("div","bar")
-    let page=0
+    const pager = el("div", "bar");
+    let page = 0;
     function render() {
       const head = el("tr");
       for (const k of keys) head.append(el("th", "", k));
       tbl.replaceChildren(head);
-      const filtered=rows.filter(x=>json(x).toLowerCase().includes(filter.value.toLowerCase()))
-      const length=100
-      pager.replaceChildren()
-      if(page>0)pager.append(button("Previous rows",()=>{page--;render()}))
-      pager.append(el("small","",filtered.length+" rows · page "+(page+1)))
-      if((page+1)*length<filtered.length)pager.append(button("Next rows",()=>{page++;render()}))
-      for(const row of filtered.slice(page*length,(page+1)*length)){
+      const filtered = rows.filter((x) =>
+        json(x).toLowerCase().includes(filter.value.toLowerCase()),
+      );
+      const length = 100;
+      pager.replaceChildren();
+      if (page > 0)
+        pager.append(
+          button("Previous rows", () => {
+            page--;
+            render();
+          }),
+        );
+      pager.append(
+        el("small", "", filtered.length + " rows · page " + (page + 1)),
+      );
+      if ((page + 1) * length < filtered.length)
+        pager.append(
+          button("Next rows", () => {
+            page++;
+            render();
+          }),
+        );
+      for (const row of filtered.slice(page * length, (page + 1) * length)) {
         const tr = el("tr");
         for (const k of keys) {
           const td = el("td", "", pretty(row[k]) ?? "");
@@ -154,9 +175,18 @@ export function studio(id, c) {
         tbl.append(tr);
       }
     }
-    filter.oninput = ()=>{page=0;render()};
+    filter.oninput = () => {
+      page = 0;
+      render();
+    };
     render();
-    div.append(filter,pager,tbl);if(edit)div.append(button("Download CSV",()=>download("edited.csv",Papa.unparse(rows,{escapeFormulae:true}))));
+    div.append(filter, pager, tbl);
+    if (edit)
+      div.append(
+        button("Download CSV", () =>
+          download("edited.csv", Papa.unparse(rows, { escapeFormulae: true })),
+        ),
+      );
     return div;
   }
   function tree(x, key = "Root") {
@@ -243,7 +273,8 @@ export function studio(id, c) {
         p("Uses all array entries. Missing fields become optional."),
         actions({
           TypeScript: () => "type Model = " + type(obj()),
-          Zod: () => 'import { z } from "zod";\nconst Model = ' + type(obj(), true),
+          Zod: () =>
+            'import { z } from "zod";\nconst Model = ' + type(obj(), true),
           Schema: () => schema(obj()),
           ...Object.fromEntries(
             ["Java", "Python", "Dart"].map((l) => [l, () => model(obj(), l)]),
@@ -276,14 +307,47 @@ export function studio(id, c) {
       pattern = input("Regular expression"),
       file = input("Choose a file");
     file.type = "file";
-    const fileBytes=async()=>{if(!file.files.length)throw Error("Choose a file first");return new Uint8Array(await file.files[0].arrayBuffer())}
-    const byteUnit=select("Input size unit",["B","KiB","MiB","GiB","TiB","KB","MB","GB","TB"])
-    const sizeUnits={B:1,KiB:1024, MiB:1024**2,GiB:1024**3,TiB:1024**4,KB:1000,MB:1e6,GB:1e9,TB:1e12}
-    const cssUnit=select("Input CSS unit",["px","em","rem","vw","vh"])
-    const rootSize=input("Root font size","16"),emSize=input("Element font size","16"),viewWidth=input("Viewport width",String(innerWidth)),viewHeight=input("Viewport height",String(innerHeight))
-    function convert(units,unit){
-       if(!val().trim()||!Number.isFinite(+val())||Object.values(units).some(v=>!(v>0)))throw Error("Enter a number and positive dimensions")
-       return entries(units).map(([key,v])=>(Number(val())*units[unit]/v)+" "+key)
+    const fileBytes = async () => {
+      if (!file.files.length) throw Error("Choose a file first");
+      return new Uint8Array(await file.files[0].arrayBuffer());
+    };
+    const byteUnit = select("Input size unit", [
+      "B",
+      "KiB",
+      "MiB",
+      "GiB",
+      "TiB",
+      "KB",
+      "MB",
+      "GB",
+      "TB",
+    ]);
+    const sizeUnits = {
+      B: 1,
+      KiB: 1024,
+      MiB: 1024 ** 2,
+      GiB: 1024 ** 3,
+      TiB: 1024 ** 4,
+      KB: 1000,
+      MB: 1e6,
+      GB: 1e9,
+      TB: 1e12,
+    };
+    const cssUnit = select("Input CSS unit", ["px", "em", "rem", "vw", "vh"]);
+    const rootSize = input("Root font size", "16"),
+      emSize = input("Element font size", "16"),
+      viewWidth = input("Viewport width", String(innerWidth)),
+      viewHeight = input("Viewport height", String(innerHeight));
+    function convert(units, unit) {
+      if (
+        !val().trim() ||
+        !Number.isFinite(+val()) ||
+        Object.values(units).some((v) => !(v > 0))
+      )
+        throw Error("Enter a number and positive dimensions");
+      return entries(units).map(
+        ([key, v]) => (Number(val()) * units[unit]) / v + " " + key,
+      );
     }
     const date = () =>
       new Date(
@@ -312,7 +376,11 @@ export function studio(id, c) {
           const [h, b] = val().split(".");
           const claims = parse(decode(b));
           return {
-            verified: false, expired:typeof claims.exp==="number"?claims.exp*1000<=Date.now():null,
+            verified: false,
+            expired:
+              typeof claims.exp === "number"
+                ? claims.exp * 1000 <= Date.now()
+                : null,
             header: parse(decode(h)),
             claims,
             expires: claims.exp ? new Date(claims.exp * 1000) : null,
@@ -385,20 +453,49 @@ export function studio(id, c) {
         radix,
         actions({
           "Number bases": () =>
-            (()=>{const base=Number(radix.value),source=val().trim()
-              if(!/^-?[0-9a-f]+$/i.test(source))throw Error("Enter an integer.")
-              let value=0n
-              for(const digit of source.replace(/^-/,"")){
-                const index=parseInt(digit,16)
-                if(index>=base)throw Error("Digit outside selected base.")
-                value=value*BigInt(base)+BigInt(index)
+            (() => {
+              const base = Number(radix.value),
+                source = val().trim();
+              if (!/^-?[0-9a-f]+$/i.test(source))
+                throw Error("Enter an integer.");
+              let value = 0n;
+              for (const digit of source.replace(/^-/, "")) {
+                const index = parseInt(digit, 16);
+                if (index >= base) throw Error("Digit outside selected base.");
+                value = value * BigInt(base) + BigInt(index);
               }
-              if(source.startsWith("-"))value=-value
-              return [2,8,10,16].map(n=>n+" → "+value.toString(n))})(),
+              if (source.startsWith("-")) value = -value;
+              return [2, 8, 10, 16].map((n) => n + " → " + value.toString(n));
+            })(),
         }),
-        byteUnit,act("Bytes",()=>convert(sizeUnits,byteUnit.value)),
-        cssUnit,group("CSS dimensions",p("Root font, element font, viewport width and height in pixels"),rootSize,emSize,viewWidth,viewHeight),
-        act("CSS pixels",()=>Object.fromEntries(convert({px:1,rem:+rootSize.value,em:+emSize.value,vw:+viewWidth.value/100,vh:+viewHeight.value/100},cssUnit.value).map(v=>{const [n,k]=v.split(" ");return [k,Number(n)]}))),
+        byteUnit,
+        act("Bytes", () => convert(sizeUnits, byteUnit.value)),
+        cssUnit,
+        group(
+          "CSS dimensions",
+          p("Root font, element font, viewport width and height in pixels"),
+          rootSize,
+          emSize,
+          viewWidth,
+          viewHeight,
+        ),
+        act("CSS pixels", () =>
+          Object.fromEntries(
+            convert(
+              {
+                px: 1,
+                rem: +rootSize.value,
+                em: +emSize.value,
+                vw: +viewWidth.value / 100,
+                vh: +viewHeight.value / 100,
+              },
+              cssUnit.value,
+            ).map((v) => {
+              const [n, k] = v.split(" ");
+              return [k, Number(n)];
+            }),
+          ),
+        ),
       ),
       group(
         "Regular expression",
@@ -424,9 +521,14 @@ export function studio(id, c) {
       group(
         "Files & QR codes",
         act("Create QR", async () => {
-          const img = el("img"),wrap=el("div","stack"),save=el("a","","Download QR")
-          img.src=await QRCode.toDataURL(val(),{width:400,margin:4})
-          save.download="qr.png";save.href=img.src;wrap.append(img,save);return wrap
+          const img = el("img"),
+            wrap = el("div", "stack"),
+            save = el("a", "", "Download QR");
+          img.src = await QRCode.toDataURL(val(), { width: 400, margin: 4 });
+          save.download = "qr.png";
+          save.href = img.src;
+          wrap.append(img, save);
+          return wrap;
         }),
         file,
         actions({
@@ -446,8 +548,16 @@ export function studio(id, c) {
             );
           },
           "File checksum": async () => hash(await fileBytes()),
-          "File to Base64": async ()=>base64(await fileBytes()),
-          "Decode to file": ()=>download("decoded.bin",new Blob([Uint8Array.from(atob(val().replace(/^data:[^,]*,/,'')),x=>x.charCodeAt(0))])),
+          "File to Base64": async () => base64(await fileBytes()),
+          "Decode to file": () =>
+            download(
+              "decoded.bin",
+              new Blob([
+                Uint8Array.from(atob(val().replace(/^data:[^,]*,/, "")), (x) =>
+                  x.charCodeAt(0),
+                ),
+              ]),
+            ),
           "Image data URL": async () =>
             "data:" +
             file.files[0].type +
@@ -566,14 +676,18 @@ export function studio(id, c) {
         name,
         button("Save profile", async () => {
           if (!name.value) throw Error("Name required");
-          await store("profile:" + name.value, {
-            data: parse(records.value),
-            template: template.value,
-          });
+          const data = parse(records.value);
+          if (!Array.isArray(data)) throw Error("Expected a list of records");
+          await store("profiles", [
+            { name: name.value, data, template: template.value },
+            ...(await load("profiles")).filter((r) => r.name !== name.value),
+          ]);
           toast("Saved");
         }),
         button("Load profile", async () => {
-          const r = await load("profile:" + name.value, null);
+          const r =
+            (await load("profiles")).find((r) => r.name === name.value) ??
+            (await load("profile:" + name.value, null));
           if (!r) throw Error("Profile missing");
           records.value = json(r.data);
           template.value = r.template;
@@ -605,9 +719,13 @@ export function studio(id, c) {
                   (k) => key.includes(k),
                 ) || (i.type === "tel" ? "phone" : "");
               if (k && row[k]) {
-                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(i,row[k]);
+                Object.getOwnPropertyDescriptor(
+                  HTMLInputElement.prototype,
+                  "value",
+                ).set.call(i, row[k]);
                 i.dispatchEvent(new Event("input", { bubbles: true }));
-                i.dispatchEvent(new Event("change",{bubbles:true}));count++;
+                i.dispatchEvent(new Event("change", { bubbles: true }));
+                count++;
               }
             }
             return { filled: count };
@@ -702,8 +820,9 @@ export function studio(id, c) {
           CSS: () => fmt("css"),
           HTML: () => fmt("html"),
           "Minify JSON": () => JSON.stringify(obj()),
-          "Minify JS": async()=> (await jsMin(val(),{compress:false,mangle:false})).code,
-          "Minify CSS": ()=>cssMin(val()).css,
+          "Minify JS": async () =>
+            (await jsMin(val(), { compress: false, mangle: false })).code,
+          "Minify CSS": () => cssMin(val()).css,
           Markdown: () => {
             const div = el("div");
             div.innerHTML = DOMPurify.sanitize(marked.parse(val()), {

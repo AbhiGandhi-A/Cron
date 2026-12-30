@@ -1,4 +1,4 @@
-import {watchButton,watchKey} from "./alerts.js";
+import { watchButton, watchKey } from "./alerts.js";
 import { api } from "./backend.js";
 import {
   json,
@@ -10,7 +10,9 @@ import {
   pretty,
   remote,
 } from "./shared.js";
-import {password} from "./studio.js";import {fakerEN as faker} from "@faker-js/faker";import {tab} from "./shared.js";
+import { password } from "./studio.js";
+import { fakerEN as faker } from "@faker-js/faker";
+import { tab } from "./shared.js";
 
 async function fill(value, otp) {
   if (
@@ -55,18 +57,7 @@ async function fill(value, otp) {
   if (!status) throw Error("No matching empty field on this page.");
 }
 function inbox(c) {
-  const {
-    add,
-    el,
-    button,
-    btn,
-    bar,
-    input,
-    repeat,
-    toast,
-    p,
-    signal,
-  } = c;
+  const { add, el, button, btn, bar, input, repeat, toast, p, signal } = c;
   const boxView = el("div", "stack");
   let epoch = 0,
     stop = () => {},
@@ -74,7 +65,8 @@ function inbox(c) {
   async function open(guest, create = false) {
     stop();
     tick();
-    const version = ++epoch;boxView.replaceChildren();
+    const version = ++epoch;
+    boxView.replaceChildren();
     const root = guest ? "guest-mail" : "temp-mail";
     const data = await api(root, create ? {} : undefined);
     if (signal.aborted || epoch !== version) return;
@@ -90,42 +82,85 @@ function inbox(c) {
     const { publicAddress, mailboxToken, expiresAt } = box;
     const credentials = guest ? {} : { publicAddress, mailboxToken };
     const query = new URLSearchParams(credentials);
-    const watch=watchKey(root)
-    const current=(await chrome.storage.session.get(watch))[watch]
-    if(current){
-      if(create||(!guest&&current.credentials.publicAddress!==publicAddress))await chrome.storage.session.remove(watch)
-      else await chrome.storage.session.set({[watch]:{...current,id:crypto.randomUUID(),credentials}})
+    const watch = watchKey(root);
+    const current = (await chrome.storage.session.get(watch))[watch];
+    if (current) {
+      if (
+        create ||
+        (!guest && current.credentials.publicAddress !== publicAddress)
+      )
+        await chrome.storage.session.remove(watch);
+      else
+        await chrome.storage.session.set({
+          [watch]: { ...current, id: crypto.randomUUID(), credentials },
+        });
     }
-    let page=1;const pager=el("div","bar");
+    let page = 1;
+    const pager = el("div", "bar");
     const list = el("div", "stack"),
       detail = el("div", "stack"),
       filter = input("Search subject or sender"),
       clock = el("small"),
-      identity = el("div","stack");
+      identity = el("div", "stack");
     identity.hidden = true;
-    const newIdentity=()=>{
-      const profile={name:faker.person.fullName(),email:publicAddress,password:password()}
-      const render=el("pre","",profile.name+" · "+publicAddress)
-      identity.replaceChildren(render,bar(button("Copy password",()=>copy(profile.password)),button("Fill registration",async()=>{
-         const target=await tab()
-         if(!confirm("Fill empty name, email and new-password fields at "+new URL(target.url).origin+"? The form will not be submitted."))return
-         const [result]=await chrome.scripting.executeScript({target:{tabId:target.id},func:(origin,profile)=>{
-           if(location.origin!==origin)return 0
-           let n=0
-           for(const el of document.querySelectorAll("input:not([readonly]):not([disabled])")){
-            if(!el.getClientRects().length||el.value)continue
-            const k=el.autocomplete==="new-password"?"password":el.type==="email"||el.autocomplete==="email"?"email":el.type==="text"&&(el.autocomplete==="name"||el.name==="name")?"name":null
-            if(!k)continue
-            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,profile[k])
-            for(const event of ["input","change"])el.dispatchEvent(new Event(event,{bubbles:true}))
-            n++
-           }
-           return n
-         },args:[new URL(target.url).origin,profile]})
-         toast(result.result+" fields filled")
-      })))
-      identity.hidden=false
-    }
+    const newIdentity = () => {
+      const profile = {
+        name: faker.person.fullName(),
+        email: publicAddress,
+        password: password(),
+      };
+      const render = el("pre", "", profile.name + " · " + publicAddress);
+      identity.replaceChildren(
+        render,
+        bar(
+          button("Copy password", () => copy(profile.password)),
+          button("Fill registration", async () => {
+            const target = await tab();
+            if (
+              !confirm(
+                "Fill empty name, email and new-password fields at " +
+                  new URL(target.url).origin +
+                  "? The form will not be submitted.",
+              )
+            )
+              return;
+            const [result] = await chrome.scripting.executeScript({
+              target: { tabId: target.id },
+              func: (origin, profile) => {
+                if (location.origin !== origin) return 0;
+                let n = 0;
+                for (const el of document.querySelectorAll(
+                  "input:not([readonly]):not([disabled])",
+                )) {
+                  if (!el.getClientRects().length || el.value) continue;
+                  const k =
+                    el.autocomplete === "new-password"
+                      ? "password"
+                      : el.type === "email" || el.autocomplete === "email"
+                        ? "email"
+                        : el.type === "text" &&
+                            (el.autocomplete === "name" || el.name === "name")
+                          ? "name"
+                          : null;
+                  if (!k) continue;
+                  Object.getOwnPropertyDescriptor(
+                    HTMLInputElement.prototype,
+                    "value",
+                  ).set.call(el, profile[k]);
+                  for (const event of ["input", "change"])
+                    el.dispatchEvent(new Event(event, { bubbles: true }));
+                  n++;
+                }
+                return n;
+              },
+              args: [new URL(target.url).origin, profile],
+            });
+            toast(result.result + " fields filled");
+          }),
+        ),
+      );
+      identity.hidden = false;
+    };
     let messages = [],
       previous,
       loading = false;
@@ -141,7 +176,10 @@ function inbox(c) {
       if (!seconds) {
         stop();
         tick();
-        boxView.replaceChildren(p("Inbox expired."),button("Start again",()=>open(guest,true)));
+        boxView.replaceChildren(
+          p("Inbox expired."),
+          button("Start again", () => open(guest, true)),
+        );
       }
     };
     const copy = async (v) => {
@@ -222,18 +260,37 @@ function inbox(c) {
       loading = true;
       try {
         const data = await api(
-          root + "/messages?" + query + (guest ? "" : "&") + "limit=100&page="+page,
+          root +
+            "/messages?" +
+            query +
+            (guest ? "" : "&") +
+            "limit=100&page=" +
+            page,
         );
         if (signal.aborted || epoch !== version) return;
         messages = data.messages || [];
         const ids = messages.map((x) => x._id || x.id);
 
-        if(page===1)previous = ids;
-        pager.replaceChildren()
-        const pages=Math.max(1,data.pagination?.totalPages||1)
-        if(page>1)pager.append(button("Newer",()=>{page--;detail.replaceChildren();return refresh()}))
-        if(pages>1)pager.append(p(page+" / "+pages))
-        if(page<pages)pager.append(button("Older",()=>{page++;detail.replaceChildren();return refresh()}))
+        if (page === 1) previous = ids;
+        pager.replaceChildren();
+        const pages = Math.max(1, data.pagination?.totalPages || 1);
+        if (page > 1)
+          pager.append(
+            button("Newer", () => {
+              page--;
+              detail.replaceChildren();
+              return refresh();
+            }),
+          );
+        if (pages > 1) pager.append(p(page + " / " + pages));
+        if (page < pages)
+          pager.append(
+            button("Older", () => {
+              page++;
+              detail.replaceChildren();
+              return refresh();
+            }),
+          );
         render();
       } finally {
         loading = false;
@@ -246,15 +303,20 @@ function inbox(c) {
       bar(
         button("Copy address", () => copy(publicAddress)),
         button("Fill email", () => fill(publicAddress, false)),
-        button("New identity",newIdentity),
+        button("New identity", newIdentity),
       ),
       identity,
       bar(
         button("Refresh", refresh),
-        watchButton(c,root,()=>({credentials,ids:previous,until:Date.parse(expiresAt)})),
+        watchButton(c, root, () => ({
+          credentials,
+          ids: previous,
+          until: Date.parse(expiresAt),
+        })),
         button("Delete inbox", async () => {
           if (confirm("Delete the active mailbox and its mail?")) {
-            await api(root, undefined, "DELETE");await chrome.storage.session.remove(watchKey(root));
+            await api(root, undefined, "DELETE");
+            await chrome.storage.session.remove(watchKey(root));
             await open(guest);
           }
         }),
@@ -274,7 +336,9 @@ function inbox(c) {
       btn("Guest inbox", () => open(true), "primary"),
       button("My inbox", () => open(false)),
     ),
-    p("Refreshes every 20 seconds while visible. Optional alerts continue for up to 24 hours."),
+    p(
+      "Refreshes every 20 seconds while visible. Optional alerts continue for up to 24 hours.",
+    ),
     boxView,
   );
 }
@@ -334,14 +398,27 @@ function hooks(c) {
       const ids = rows.map((r) => r.id || r._id || r.createdAt);
 
       previous = ids;
-      requests.replaceChildren(el("h2", "", "Requests · " + rows.length),watchButton(c,"webhook",()=>({endpoint:path.split("/")[1],ids:previous})));
+      requests.replaceChildren(
+        el("h2", "", "Requests · " + rows.length),
+        watchButton(c, "webhook", () => ({
+          endpoint: path.split("/")[1],
+          ids: previous,
+        })),
+      );
       for (const r of rows)
         requests.append(
           group(
             r.method + " " + (r.receivedAt || r.createdAt || ""),
             el("pre", "", json(redact(r))),
             button("Open in tester", () =>
-              go("api", {method:r.method,body:redact(r.body),headers:r.contentType?{"Content-Type":r.contentType}:{},params:new URLSearchParams(redact(r.queryParams||{})).toString()}),
+              go("api", {
+                method: r.method,
+                body: redact(r.body),
+                headers: r.contentType ? { "Content-Type": r.contentType } : {},
+                params: new URLSearchParams(
+                  redact(r.queryParams || {}),
+                ).toString(),
+              }),
             ),
           ),
         );
@@ -461,6 +538,13 @@ function hooks(c) {
     config,
     update,
     button("Create API", async () => {
+      if (
+        json(redact(cfg())) !== json(cfg()) &&
+        !confirm(
+          "This configuration appears to contain secrets. Check the data source and authentication before proceeding. Continue?",
+        )
+      )
+        return;
       if (confirm("Create " + mode.value + " API?")) {
         show(await api("generated-apis", cfg()));
         await list(true);
@@ -480,7 +564,6 @@ function hooks(c) {
         },
         "primary",
       ),
-
     ),
     editor,
     bar(
@@ -524,15 +607,21 @@ function issues(c) {
         ? { retryable: selection.retryable, kind: "api" }
         : {}),
     });
-  let currentPage=1
-  async function refresh(page=currentPage) {
-    currentPage=page
-    const { issues,pagination } = await api(
-      "ai/issues?status=" + status.value + "&q=" + encode(search.value)+"&page="+page,
+  let currentPage = 1;
+  async function refresh(page = currentPage) {
+    currentPage = page;
+    const { issues, pagination } = await api(
+      "ai/issues?status=" +
+        status.value +
+        "&q=" +
+        encode(search.value) +
+        "&page=" +
+        page,
     );
     list.replaceChildren(el("h2", "", issues.length + " issues"));
-    if(page>1)list.append(button("Previous page",()=>refresh(page-1)))
-    if(page<pagination?.totalPages)list.append(button("Next page",()=>refresh(page+1)))
+    if (page > 1) list.append(button("Previous page", () => refresh(page - 1)));
+    if (page < pagination?.totalPages)
+      list.append(button("Next page", () => refresh(page + 1)));
     const groups = new Map();
     for (const item of issues) {
       const key = item.title.replace(/\d+/g, "#");
@@ -580,10 +669,16 @@ function issues(c) {
               );
               await refresh();
             }),
-            ...(i.retryable?.url?[button("Retry", async () => {
-              if (confirm("Retry the stored request for " + i.title + "?"))
-                show(redact(await api(path + "/retry", {})));
-            })]:[]),
+            ...(i.retryable?.url
+              ? [
+                  button("Retry", async () => {
+                    if (
+                      confirm("Retry the stored request for " + i.title + "?")
+                    )
+                      show(redact(await api(path + "/retry", {})));
+                  }),
+                ]
+              : []),
             button("Analyze", () => go("ai", i.message)),
           ),
         );
@@ -606,7 +701,7 @@ function issues(c) {
     ),
     search,
     status,
-    button("Find issues", ()=>refresh(1)),
+    button("Find issues", () => refresh(1)),
     list,
   );
 }
@@ -657,9 +752,8 @@ function assistant(c) {
     mode,
     msg,
     act("Ask assistant", async () => {
-      const message = redact(
-        (mode.value === "Chat" ? "" : mode.value + ": ") + msg.value,
-      );
+      const message =
+        (mode.value === "Chat" ? "" : mode.value + ": ") + redact(msg.value);
       if (!msg.value.trim() || message.length > 4000)
         throw Error("Use 1 to 4000 characters.");
       if (
@@ -673,7 +767,10 @@ function assistant(c) {
       )
         return;
       if (mode.value === "Create API")
-        return api("ai/create-api", { description: message,authMode:"private" });
+        return api("ai/create-api", {
+          description: message,
+          authMode: "private",
+        });
       const { reply } = await api("ai/chat", { message });
       if (state.history)
         await store(
@@ -694,7 +791,7 @@ function assistant(c) {
             );
         } catch {}
       }
-      return reply;
+      return redact(reply);
     }),
     button("Local conversations", async () => show(await history())),
     button("Clear conversations", () => store("chat", [])),

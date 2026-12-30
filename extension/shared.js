@@ -15,6 +15,15 @@ export function redact(x) {
       }
     } catch {}
     return x
+      .replace(/(https?:\/\/)[^/\s?#@]+@/gi, "$1[hidden]@")
+      .replace(
+        /([?&](?:key|code|sig|signature|auth|pwd|access_token|refresh_token|client_secret|x-amz-signature)=)[^&#\s]+/gi,
+        "$1[hidden]",
+      )
+      .replace(
+        /(["'](?:password|token|access_token|authorization|secret|cookie|api[-_]?key)["']\s*:\s*["'])[^"']+(["'])/gi,
+        "$1[hidden]$2",
+      )
       .replace(/(bearer|basic)\s+[\w.+/=-]+/gi, "$1 [hidden]")
       .replace(
         /((?:password|token|authorization|secret|cookie|api[-_]?key)\s*[:=]\s*)[^\s&,]+/gi,
@@ -23,13 +32,16 @@ export function redact(x) {
       .replace(/\b(?:sk-|gsk_|ghp_|AKIA|eyJ)[\w.-]{12,}/g, "[hidden]");
   }
   if (Array.isArray(x)) return x.map(redact);
-  if (x && typeof x === "object")
+  if (x && typeof x === "object") {
+    const pair =
+      typeof (x.key ?? x.name) === "string" && secret.test(x.key ?? x.name);
     return Object.fromEntries(
       Object.entries(x).map(([k, v]) => [
         k,
-        secret.test(k) ? "[hidden]" : redact(v),
+        secret.test(k) || (pair && k === "value") ? "[hidden]" : redact(v),
       ]),
     );
+  }
   return x;
 }
 export function remote() {
@@ -141,6 +153,9 @@ export function ui(ctx) {
     view.append(result);
     result.scrollIntoView({ block: "nearest" });
   }
+  view.parentElement.addEventListener("restore-output", (e) => show(e.detail), {
+    signal,
+  });
   const act = (name, fn) =>
     btn(
       name,
@@ -156,7 +171,10 @@ export function ui(ctx) {
       if (!document.hidden)
         Promise.resolve()
           .then(fn)
-          .catch(() => clearInterval(timer));
+          .catch((err) => {
+            clearInterval(timer);
+            if (!signal.aborted) toast("Refresh paused. " + err.message);
+          });
     }, ms);
     signal.addEventListener("abort", () => clearInterval(timer));
     return () => clearInterval(timer);

@@ -35,6 +35,15 @@ try {
   await page.getByPlaceholder("Paste JSON").fill('{"test":1}');
   await click("Format");
   assert.match(await page.locator("pre").innerText(), /"test": 1/);
+  await click("Minimize toolbox");
+  await page.waitForSelector("#panel[hidden]", { state: "attached" });
+  await page.waitForTimeout(350);
+  await page.mouse.click(829, 425);
+  await page.locator("#panel").waitFor();
+  assert.equal(
+    await page.getByPlaceholder("Paste JSON").inputValue(),
+    '{"test":1}',
+  );
   await click("Remove favorite");
   await page.reload();
   assert.equal(await page.locator(".grid button").count(), 3);
