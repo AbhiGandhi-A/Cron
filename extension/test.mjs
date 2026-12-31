@@ -13,7 +13,7 @@ try {
     errors.push(e);
     console.error(e);
   });
-  await page.goto(pathToFileURL(resolve("public/index.html")).href);
+  await page.goto(pathToFileURL(resolve("public/preview.html")).href);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   await page.screenshot({ path: "/tmp/panel.png" });

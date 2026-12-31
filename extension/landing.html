@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Developer Toolbox | Chrome extension</title>
+    <meta
+      name="description"
+      content="Test APIs, inspect network requests, format JSON and check temporary email in a Chrome side panel. Try the live toolbox and download the extension."
+    />
+    <link rel="icon" href="icon.png" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 80% 10%, #e5ddff, transparent 52%), #f7f8fc;
+        color: #19182b;
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr min(39vw, 446px);
+        gap: 5vw;
+        padding: 20px 20px 48px 6vw;
+      }
+      article {
+        max-width: 850px;
+        min-width: 0;
+      }
+      nav,
+      .brand,
+      .actions,
+      aside div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      nav {
+        justify-content: space-between;
+        padding: 10px 0;
+      }
+      .brand {
+        font-weight: 750;
+        font-size: 19px;
+        letter-spacing: -0.6px;
+      }
+      .brand b,
+      .primary {
+        background: #632ee6;
+        color: white;
+      }
+      .brand b {
+        border-radius: 10px;
+        padding: 4px 7px;
+        font: 700 19px/1.6 monospace;
+      }
+      a {
+        color: #5724c9;
+        font-weight: 650;
+        text-underline-offset: 4px;
+      }
+      header {
+        padding: clamp(54px, 10vh, 122px) 0 66px;
+      }
+      small {
+        font: bold 12px monospace;
+        text-transform: uppercase;
+        letter-spacing: 1.6px;
+        color: #5b2dcc;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.08;
+        letter-spacing: -0.045em;
+        margin: 18px 0;
+      }
+      h1 {
+        font-size: clamp(46px, 5.3vw, 88px);
+      }
+      span {
+        color: #6634e7;
+      }
+      p,
+      li {
+        color: #545569;
+        margin: 0;
+      }
+      header p {
+        font-size: clamp(17px, 1.4vw, 21px);
+        max-width: 550px;
+      }
+      .actions {
+        margin: 30px 0 12px;
+      }
+      .actions a {
+        padding: 13px 22px;
+        text-decoration: none;
+        border-radius: 11px;
+        border: 1px solid #d6d5e5;
+        background: white;
+        color: #222039;
+      }
+      .actions .primary {
+        background: #632ee6;
+        color: white;
+        border-color: transparent;
+        box-shadow: 0 6px 18px #6230e331;
+      }
+      .actions a:hover {
+        box-shadow: 0 5px 18px #5238ae40;
+      }
+      header p:last-child,
+      aside div {
+        font-size: 13px;
+        color: #626076;
+      }
+      aside {
+        position: sticky;
+        top: 20px;
+        align-self: start;
+      }
+      iframe {
+        display: block;
+        width: 100%;
+        height: calc(100dvh - 84px);
+        border: 1px solid #d7d4e5;
+        border-radius: 16px;
+        box-shadow: 0 16px 48px #36267019;
+        background: white;
+      }
+      aside div {
+        justify-content: space-between;
+        padding: 10px 6px;
+      }
+      aside strong:before {
+        content: "";
+        display: inline-block;
+        background: #18885e;
+        border-radius: 50%;
+        width: 8px;
+        height: 8px;
+        margin-right: 7px;
+      }
+      h2 {
+        font-size: clamp(30px, 3vw, 46px);
+      }
+      section {
+        padding: 32px 0;
+        scroll-margin: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-top: 28px;
+      }
+      section div div,
+      #install {
+        padding: 24px;
+        background: white;
+        border: 1px solid #e2e1ed;
+        border-radius: 16px;
+      }
+      h3 {
+        font-size: 20px;
+        letter-spacing: -0.025em;
+        margin: 14px 0 8px;
+      }
+      i {
+        display: inline-block;
+        background: #f1ebff;
+        color: #6228da;
+        font: bold 18px monospace;
+        font-style: normal;
+        padding: 9px;
+        border-radius: 9px;
+      }
+      #install {
+        margin-top: 24px;
+      }
+      ol {
+        padding-left: 22px;
+      }
+      li {
+        padding: 5px;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 900px) {
+        main,
+        article {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+        }
+        article {
+          display: contents;
+        }
+        main {
+          padding: 16px 5vw 40px;
+        }
+        header {
+          padding: 46px 0;
+        }
+        aside {
+          position: static;
+          order: 1;
+          width: min(100%, 446px);
+          margin-left: auto;
+        }
+        section {
+          order: 2;
+        }
+        iframe {
+          height: min(680px, 80dvh);
+        }
+      }
+      @media (max-width: 560px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .actions a {
+          flex: 1;
+          text-align: center;
+          padding: 12px 8px;
+          white-space: nowrap;
+          font-size: 14px;
+        }
+        nav > a {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <article>
+        <nav>
+          <div class="brand">
+            <b aria-hidden="true">&lt;/&gt;</b>Developer Toolbox
+          </div>
+          <a href="#features">Features</a>
+        </nav>
+        <header>
+          <small>Chrome side panel ? v{{VERSION}}</small>
+          <h1>
+            Developer tools,<br /><span>right beside<br />your page.</span>
+          </h1>
+          <p>
+            Test an API, debug a request or grab a verification code while your
+            app stays in view.
+          </p>
+          <div class="actions">
+            <a class="primary" href="{{STORE}}">Get Extension &#8599;</a>
+            <a href="toolbox.zip" download>&#8595; Download ZIP</a>
+          </div>
+          <p>
+            Chrome {{CHROME}}+ &nbsp; ? &nbsp;
+            <a href="#install">How to install the ZIP</a>
+          </p>
+        </header>
+        <section id="features">
+          <small>Inside the toolbox</small>
+          <h2>From sign-up to debugging</h2>
+          <div class="grid">
+            <div>
+              <i aria-hidden="true">@</i>
+              <h3>Temporary email</h3>
+              <p>
+                Open a test inbox, find verification codes and confirm before
+                filling a form.
+              </p>
+            </div>
+            <div>
+              <i aria-hidden="true">&#8644;</i>
+              <h3>API tester</h3>
+              <p>
+                Import cURL or Postman requests, switch environments and reuse
+                response values.
+              </p>
+            </div>
+            <div>
+              <i aria-hidden="true">{}</i>
+              <h3>JSON Studio</h3>
+              <p>
+                Repair malformed JSON, compare responses and generate types or
+                schemas.
+              </p>
+            </div>
+            <div>
+              <i aria-hidden="true">&#8767;</i>
+              <h3>Network inspector</h3>
+              <p>
+                Review resource timings, capture requests with DevTools and
+                export HAR files.
+              </p>
+            </div>
+            <div>
+              <i aria-hidden="true">&#8627;</i>
+              <h3>Webhooks &amp; mock APIs</h3>
+              <p>
+                Inspect incoming events and simulate endpoints while your
+                backend is in progress.
+              </p>
+            </div>
+            <div>
+              <i aria-hidden="true">&lt;/&gt;</i>
+              <h3>Website inspection</h3>
+              <p>
+                Explore page elements, check browser storage and review site
+                quality.
+              </p>
+            </div>
+            <div>
+              <i aria-hidden="true">Aa</i>
+              <h3>Test data &amp; autofill</h3>
+              <p>
+                Generate sample records, fill empty fields or export data as
+                CSV, JSON or SQL.
+              </p>
+            </div>
+            <div>
+              <i aria-hidden="true">.*</i>
+              <h3>Everyday utilities</h3>
+              <p>
+                Test regular expressions, convert timestamps, create QR codes
+                and save code snippets.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section id="install">
+          <small>Manual installation</small>
+          <h2>Load the extension in Chrome</h2>
+          <ol>
+            <li>
+              <a href="toolbox.zip" download>Download toolbox.zip</a> and
+              extract it to a folder you can keep.
+            </li>
+            <li>
+              Open <code>chrome://extensions</code> in Chrome and turn on
+              <strong>Developer mode</strong>.
+            </li>
+            <li>
+              Choose <strong>Load unpacked</strong> and select the extracted
+              folder containing <code>manifest.json</code>.
+            </li>
+            <li>
+              Pin Developer Toolbox and click its icon on a website to open the
+              side panel.
+            </li>
+          </ol>
+          <p>
+            The live preview runs in a web page. Tools that inspect your active
+            tab need the installed extension.
+          </p>
+        </section>
+      </article>
+      <aside>
+        <iframe src="preview.html" title="Try Developer Toolbox"></iframe>
+        <div>
+          <strong>Live preview</strong
+          ><a href="preview.html" target="_blank" rel="noopener"
+            >Open in new tab &#8599;</a
+          >
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>

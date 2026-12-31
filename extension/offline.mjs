@@ -48,7 +48,7 @@ async function output(label, source, pattern) {
   checked++;
 }
 try {
-  await page.goto(pathToFileURL(resolve("public/index.html")).href);
+  await page.goto(pathToFileURL(resolve("public/preview.html")).href);
   await open("JSON Studio");
   const example = '{"items":[{"name":"Alpha","id":1},{"id":2}]}';
   for (const [name, result] of Object.entries({

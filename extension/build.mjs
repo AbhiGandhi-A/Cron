@@ -101,6 +101,27 @@ for (const [name, bytes] of Object.entries(files)) {
       "devtools.html",
     ].includes(name)
   )
-    writeFileSync("public/" + name, bytes);
+    writeFileSync(
+      "public/" + (name === "index.html" ? "preview.html" : name),
+      bytes,
+    );
 }
+const store = process.env.CHROME_WEB_STORE_URL || config.CHROME_WEB_STORE_URL;
+let destination = "#install";
+if (store) {
+  const listing = new URL(store);
+  if (
+    listing.origin !== "https://chromewebstore.google.com" ||
+    !listing.pathname.startsWith("/detail/")
+  )
+    throw Error("Expected a Chrome Web Store listing URL");
+  destination = listing.href.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+}
+writeFileSync(
+  "public/index.html",
+  readFileSync("landing.html", "utf8")
+    .replaceAll("{{STORE}}", () => destination)
+    .replaceAll("{{VERSION}}", manifest.version)
+    .replaceAll("{{CHROME}}", manifest.minimum_chrome_version),
+);
 writeFileSync("public/toolbox.zip", zipSync(files));
