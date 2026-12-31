@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DevDock privacy policy</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f8f7ff;
+        color: #28243b;
+        font:
+          17px/1.65 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 720px;
+        margin: auto;
+        padding: clamp(20px, 5vw, 64px);
+        background: white;
+        border-top: 5px solid #6943e9;
+      }
+      h1,
+      h2 {
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+      }
+      h2 {
+        margin-top: 2em;
+        color: #502cb8;
+      }
+      li {
+        margin-bottom: 1em;
+      }
+      h1 + p {
+        font-size: 0.9em;
+        color: #5f5873;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>DevDock privacy policy</h1>
+      <p>
+        Published by the DevDock development team · Effective December 31, 2026
+      </p>
+      <p>
+        DevDock is a Chrome side panel for testing and debugging web
+        applications. This policy covers the extension and its connections to
+        CronJobs and other services.
+      </p>
+      <h2>Browser and workspace data</h2>
+      <p>
+        When you use a page tool, DevDock can process the selected tab&#x27;s
+        URL, title, selected text, page content, links, styles, form fields,
+        performance measurements, errors and browser storage. Inspection and
+        autofill run on the page you select. Cookie inspection requests separate
+        permission for that site. Chrome returns matching cookies, and DevDock
+        displays metadata such as names, domains, paths, expiration and security
+        flags. The metadata view omits cookie values.
+      </p>
+      <p>
+        When you start network capture, DevDock can process request URLs,
+        methods, timing, status and optionally response samples. You can export
+        results or reuse a request in the tester. DevDock does not need
+        permission to read Chrome&#x27;s full browsing history. Page data,
+        request samples, logs, exported files and text you enter can contain
+        sensitive information. Use synthetic data and review what you send or
+        share.
+      </p>
+      <p>
+        DevDock stores preferences, favorites, workspaces, saved requests,
+        snippets and other saved items in your browser. Optional Chrome Sync
+        copies theme and favorites through your Chrome account. When history is
+        enabled, the default cleanup period for local request and AI history is
+        seven days. You can adjust it from one to 365 days in Privacy. Explicit
+        saves persist separately. Session storage is used for selected text,
+        capture data and alert state. Clearing local data does not delete server
+        records, synced settings, exported files or copies held by others.
+      </p>
+      <h2>Connected features</h2>
+      <ul>
+        <li>
+          Account creation and sign-in send the details you enter, including
+          email, password and registration name, to the configured CronJobs
+          service over HTTPS. The service hashes account passwords and uses
+          session cookies. The service can process IP addresses for security and
+          rate limiting.
+        </li>
+        <li>
+          Temporary mail processes mailbox identifiers, access tokens,
+          addresses, messages, verification codes and links. Mail infrastructure
+          processes incoming messages. Optional background alerts check a
+          selected inbox or webhook about once a minute for up to 24 hours,
+          including when the panel is closed. Chrome session storage holds alert
+          credentials and item identifiers. Notifications announce new items
+          without including message bodies.
+        </li>
+        <li>
+          Direct API requests send the URL, parameters, headers, credentials and
+          body you specify to the selected destination. Server mode sends
+          request data through CronJobs to that destination. Website checks may
+          contact the resources being checked. Use HTTPS and test credentials.
+          Remote servers may log requests.
+        </li>
+        <li>
+          Webhook, generated API and issue features send configuration, request
+          data and debugging details to CronJobs. Public endpoints expose their
+          configured responses to anyone with the URL. Use the management
+          controls to pause or delete endpoints.
+        </li>
+        <li>
+          AI features send submitted prompts, code or diagnostic context through
+          CronJobs to Groq for processing. Do not include secrets or personal
+          information in prompts.
+        </li>
+        <li>
+          Optional sharing sends selected text or files to the HTTPS deployment
+          you configure. The supplied sharing service uses Vercel Blob. Anyone
+          with the link can download the shared content. Files are not
+          automatically redacted. Revoking a link does not remove copies already
+          downloaded.
+        </li>
+      </ul>
+      <h2>Controls, retention and contact</h2>
+      <p>
+        Use Privacy to limit integrated cloud calls, manage local history, stop
+        alerts and clear local data. Chrome lets you revoke optional
+        permissions. Use account and tool controls to manage remote items.
+        Service-side records, logs and backups have separate retention periods
+        governed by the applicable service. Contact the operator for account
+        data access, correction or deletion requests.
+      </p>
+      <p>
+        DevDock uses data to provide and secure its user-facing developer tools.
+        It does not sell user data, use it for advertising or lending decisions,
+        or transfer it for unrelated purposes. Transfers are limited to
+        supporting these features, security, legal obligations and other uses
+        permitted under the Chrome Web Store User Data Policy, including its
+        Limited Use requirements.
+      </p>
+      <p>
+        For access, correction or deletion requests, contact the publisher using
+        the developer email listed on the DevDock Chrome Web Store listing.
+        Never send passwords, API keys or mailbox contents.
+      </p>
+    </main>
+  </body>
+</html>

@@ -135,3 +135,5 @@ writeFileSync(
     .replaceAll("{{CHROME}}", manifest.minimum_chrome_version),
 );
 writeFileSync("public/devdock.zip", zipSync(files));
+
+writeFileSync("public/privacy.html", readFileSync("privacy.html"));
