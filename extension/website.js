@@ -1,4 +1,5 @@
 import { watchButton, watchKey } from "./alerts.js";
+import { generateRandomApi } from "./random-api.js";
 import { api } from "./backend.js";
 import {
   json,
@@ -489,6 +490,16 @@ function hooks(c) {
           }),
         );
       else actions.append(button("Watch requests", () => listen(path)));
+      if (isApi && item.publicUrl)
+        actions.append(
+          button("Test API", () =>
+            go("api", {
+              url,
+              name: item.name,
+              method: item.methods?.[0] || "GET",
+            }),
+          ),
+        );
       result.append(group(item.name, el("pre", "", url), actions));
     }
     if (!result.childElementCount)
@@ -565,6 +576,7 @@ function hooks(c) {
         "primary",
       ),
     ),
+    button("Generate random API", () => generateRandomApi(c)),
     editor,
     bar(
       button("List webhooks", () => list(false)),
@@ -798,16 +810,7 @@ function assistant(c) {
   );
 }
 export function website(id, c) {
-  const { add, link, button, go, p, installed } = c;
-  const [name, path] = {
-    mail: ["Temporary email", "/temp-mail"],
-    hooks: ["Webhook manager", "/test-urls"],
-    issues: ["Dashboard", "/app"],
-    ai: ["Dashboard", "/app"],
-  }[id];
-  add(link("Open " + name + " ↗", path));
-  if (id === "hooks") add(link("Open API generator ↗", "/generate-api"));
-  if (id === "mail") add(link("Open guest inbox ↗", "/temp-email"));
+  const { add, button, go, p, installed } = c;
   if (!installed) {
     add(
       p("Install the Chrome extension for website API access."),

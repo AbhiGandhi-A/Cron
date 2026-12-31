@@ -1,3 +1,4 @@
+import { account } from "./account.js";
 import { minimize, restore } from "./minimize.js";
 import {
   createElement,
@@ -111,6 +112,28 @@ const tools = [
     "groq chat explain code test",
   ],
 ];
+const descriptions = {
+  mail: "Disposable inbox, OTP codes & autofill",
+  api: "REST, GraphQL, cURL, Postman & OpenAPI",
+  network: "Capture requests, timings & HAR export",
+  hooks: "Inspect incoming events & mock endpoints",
+  issues: "Review failures, notes & retry configs",
+  json: "Format, repair, diff & generate types",
+  convert: "Base64, URL, JWT, hash, QR & regex",
+  data: "Fake records, profiles & SQL/CSV export",
+  code: "Snippets, Markdown, formatter & tasks",
+  frontend: "Inspect styles, assets, CSS & layout",
+  storage: "Cookies, storage, caches & page tabs",
+  quality: "SEO, axe audit, contrast & Web Vitals",
+  ai: "Explain code, debug issues & create APIs",
+};
+function iconBadge(id, image, size = "") {
+  const wrap = el("span", "tool-icon" + (size ? " " + size : ""));
+  wrap.dataset.tool = id;
+  wrap.setAttribute("aria-hidden", "true");
+  wrap.append(icon(image));
+  return wrap;
+}
 const titles = {
   settings: "Settings",
   privacy: "Privacy",
@@ -141,8 +164,7 @@ let page = "",
   query = "",
   cursor = 0,
   visible = [],
-  timer,
-  epoch = 0;
+  timer;
 function save() {
   localStorage.setItem(key, JSON.stringify(state));
 }
@@ -180,13 +202,6 @@ function symbol(image, label, action) {
   b.title = label;
   b.setAttribute("aria-label", label);
   return b;
-}
-function link(label, path) {
-  const a = el("a", "", label);
-  a.href = WEBSITE + path;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  return a;
 }
 function input(placeholder, value = "") {
   const i = el("input");
@@ -271,41 +286,68 @@ function home() {
     const grid = el("div", "grid");
     for (const id of space().favorites) {
       const [, name, image, short] = find(id);
-      grid.append(btn(short || name, () => go(id), "", image));
+      const labelText = short || name;
+      const card = btn("", () => go(id), "");
+      card.setAttribute("aria-label", labelText);
+      const label = el("span", "fav-label", labelText);
+      card.append(iconBadge(id, image, "sm"), label);
+      grid.append(card);
     }
     const heading = el("h2", "favorites", "Favorites");
     heading.prepend(icon(Star));
+    heading.append(el("span", "section-count", String(space().favorites.length)));
     main.append(heading, grid);
   }
   const sections = ["Development", "Utilities", "Website tools", "Assistant"];
-  let last;
+  let last, groupCard;
   visible.forEach(([id, name, image], i) => {
     const idx = tools.indexOf(find(id)),
       group = sections[idx < 5 ? 0 : idx < 9 ? 1 : idx < 12 ? 2 : 3];
-    if (group !== last) main.append(el("h2", "", group));
+    if (group !== last) {
+      const count = visible.filter(([vid]) => {
+        const vidx = tools.indexOf(find(vid));
+        return sections[vidx < 5 ? 0 : vidx < 9 ? 1 : vidx < 12 ? 2 : 3] === group;
+      }).length;
+      const heading = el("h2", "section-head", group);
+      heading.append(el("span", "section-count", String(count)));
+      groupCard = el("div", "group-card");
+      main.append(heading, groupCard);
+    }
     last = group;
-    const row = btn(
-      name,
-      () => go(id),
-      "row tool" + (i === cursor ? " selected" : ""),
-      image,
-    );
-    row.append(icon(ChevronRight));
-    main.append(row);
+    const row = btn("", () => go(id), "row tool" + (i === cursor ? " selected" : ""));
+    row.setAttribute("aria-label", name);
+    const meta = el("span", "tool-meta");
+    meta.append(el("span", "tool-name", name));
+    const desc = el("span", "tool-desc", descriptions[id] || "");
+    desc.setAttribute("aria-hidden", "true");
+    meta.append(desc);
+    row.append(iconBadge(id, image), meta, icon(ChevronRight));
+    groupCard.append(row);
   });
-  if (!visible.length)
-    main.append(el("p", "", "No matching tools. Try “JSON” or “email”."));
+  if (!visible.length) {
+    const empty = el("div", "empty-state");
+    empty.append(
+      icon(Search),
+      el("p", "", "No matching tools. Try “JSON” or “email”."),
+    );
+    main.append(empty);
+  }
   if (!match && state.history && space().recent.length) {
-    main.append(el("h2", "", "Recent tools"));
-    for (const id of space().recent)
-      main.append(btn(find(id)[1], () => go(id), "row", Clock));
+    const heading = el("h2", "section-head", "Recent tools");
+    heading.append(el("span", "section-count", String(space().recent.length)));
+    const recentCard = el("div", "group-card recent-card");
+    for (const id of space().recent) {
+      const row = btn(find(id)[1], () => go(id), "row", Clock);
+      row.append(icon(ChevronRight));
+      recentCard.append(row);
+    }
+    main.append(heading, recentCard);
   }
 }
 function go(id, selection = "") {
   if (id && !find(id) && !Object.hasOwn(titles, id)) return;
   controller?.abort();
   controller = new AbortController();
-  const current = ++epoch;
   if (page === "" && id) query = "";
   page = id;
   cursor = 0;
@@ -327,10 +369,12 @@ function go(id, selection = "") {
     home();
     return;
   }
-  const top = bar(
-    symbol(ArrowLeft, "Back to tools", () => go("")),
-    el("h1", "", tool?.[1] || titles[id]),
-  );
+  const back = symbol(ArrowLeft, "Back to tools", () => go(""));
+  back.className = "back-btn";
+  const top = el("div", "tool-header");
+  top.append(back);
+  if (tool) top.append(iconBadge(id, tool[2], "sm"));
+  top.append(el("h1", "", tool?.[1] || titles[id]));
   if (tool) {
     const star = symbol(Star, "Add favorite", () => {
       const fav = space().favorites;
@@ -340,11 +384,13 @@ function go(id, selection = "") {
       save();
       updateStar();
     });
+    star.className = "star-btn";
     function updateStar() {
       const pinned = space().favorites.includes(id);
       star.title = pinned ? "Remove favorite" : "Add favorite";
       star.setAttribute("aria-label", star.title);
-      star.firstChild.style.fill = pinned ? "#8052ec" : "none";
+      star.classList.toggle("pinned", pinned);
+      star.firstChild.style.fill = pinned ? "currentColor" : "none";
     }
     updateStar();
     top.append(star);
@@ -361,7 +407,6 @@ function go(id, selection = "") {
       btn,
       bar,
       input,
-      link,
       toast,
       space: space(),
       save,
@@ -370,33 +415,7 @@ function go(id, selection = "") {
       go,
     });
   } else if (id === "account") {
-    view.append(
-      el("p", "", "Sign in on the website. Your password stays there."),
-      link("Sign in", "/auth/login"),
-      link("Create account", "/auth/register"),
-      link("Open dashboard", "/app"),
-    );
-    if (installed && !localStorage.localOnly) {
-      const status = el("p", "", "Checking website session…");
-      view.prepend(status);
-      fetch(WEBSITE + "/api/auth/session", {
-        credentials: "include",
-        cache: "no-store",
-      })
-        .then((r) => r.json())
-        .then((s) => {
-          if (epoch === current)
-            status.textContent = s.user
-              ? "Signed in as " + (s.user.email || s.user.name)
-              : "Guest mode";
-        })
-        .catch(
-          () =>
-            (status.textContent =
-              "Session unavailable. Open the website to check your account."),
-        );
-      view.append(btn("Refresh session", () => go("account"), "outline"));
-    }
+    account({ view, el, input, btn, go, installed, signal: controller.signal });
   } else if (id === "workspace") {
     for (const [index, s] of state.spaces.entries()) {
       view.append(
@@ -536,7 +555,7 @@ function go(id, selection = "") {
       el(
         "p",
         "",
-        "History includes recent tools, sanitized requests and AI messages. Turn it off for private use. Explicit saves persist. Local-only mode stops integrated cloud calls. Website links open separately.",
+        "History includes recent tools, sanitized requests and AI messages. Turn it off for private use. Explicit saves persist. Local-only mode stops integrated cloud calls.",
       ),
       btn(
         "Save tool, request and AI history " + (state.history ? "on" : "off"),

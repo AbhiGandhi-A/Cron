@@ -17,7 +17,8 @@ try {
   const errors = [];
   panel.on("pageerror", (e) => errors.push(e.message));
   const fixtures = {
-    "auth/session": { user: { email: "demo@example.com" } },
+    "auth/session": {},
+    "auth/csrf": { csrfToken: "fixture-token" },
     "guest-mail": { mailbox: { publicAddress: "guest@example.com" } },
     "guest-mail/messages": { messages: [{ _id: "1", subject: "Test mail" }] },
     "guest-mail/messages/1": { message: { textBody: "Hello!" } },
@@ -58,6 +59,23 @@ try {
         body: "<title>QA</title><h1>Page</h1><img><input type=email><input autocomplete=one-time-code><input name=name><input type=password autocomplete=new-password>",
       });
     const path = new URL(route.request().url()).pathname.slice(5);
+    if (path === "auth/callback/credentials") {
+      const form = new URLSearchParams(route.request().postData());
+      assert.equal(form.get("csrfToken"), "fixture-token");
+      assert.equal(form.get("email"), "demo@example.com");
+      assert.equal(form.get("json"), "true");
+      fixtures["auth/session"] = { user: { email: form.get("email") } };
+      return route.fulfill({ json: { url: "/" } });
+    }
+    if (path === "generated-apis" && route.request().method() === "POST") {
+      const data = route.request().postDataJSON();
+      assert.equal(data.authMode, "public");
+      assert.deepEqual(data.methods, ["GET"]);
+      assert.equal(data.source.body.products.length, 5);
+      return route.fulfill({
+        json: { api: { publicUrl: "https://example.com/api/public/sample" } },
+      });
+    }
     return fixtures[path]
       ? route.fulfill({ json: fixtures[path] })
       : route.abort();
@@ -74,7 +92,15 @@ try {
     ),
     "index.html",
   );
+  const sessionRequest = panel.waitForRequest("**/api/auth/session");
   await click("Account / Sign in");
+  await panel
+    .getByPlaceholder("Email", { exact: true })
+    .fill("demo@example.com");
+  await panel
+    .getByPlaceholder("Password", { exact: true })
+    .fill("test-only-password");
+  await click("Sign in");
   await panel.getByText("Signed in as demo@example.com").waitFor();
   await click("Back to tools");
   await click("Temp Mail");
@@ -83,6 +109,14 @@ try {
   await panel.getByText("Hello!").waitFor();
   await click("Back to tools");
   await click("API Tester");
+  assert.equal(await panel.locator("main a").count(), 0);
+  panel.once("dialog", (d) => d.accept());
+  await click("Generate random API");
+  await panel.waitForFunction(
+    () =>
+      document.querySelector('input[placeholder="https://example.com"]')
+        ?.value === "https://example.com/api/public/sample",
+  );
   await panel
     .getByPlaceholder("https://example.com")
     .fill("https://example.com");
@@ -177,7 +211,7 @@ try {
   await click("Find issues");
   await panel.getByText(/Failed request × 1/).waitFor();
   await home("API Tester");
-  const site = await panel.locator("a").first().getAttribute("href");
+  const site = (await sessionRequest).url();
   const page = await context.newPage();
   await page.goto(new URL("/fixture", site).href);
   await page.bringToFront();
@@ -234,13 +268,11 @@ try {
   );
   const data = JSON.parse(await panel.locator("textarea").inputValue());
   data.notes = "restored text";
-  await panel
-    .getByLabel("File up to 1 MiB")
-    .setInputFiles({
-      name: "workspace.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(data)),
-    });
+  await panel.getByLabel("File up to 1 MiB").setInputFiles({
+    name: "workspace.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
   panel.once("dialog", (d) => d.accept());
   await click("Restore workspace from downloaded file");
   await click("Code & Snippets");

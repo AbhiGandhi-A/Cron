@@ -25,9 +25,9 @@ export function mountEdge(key, preview = false) {
   const style = new CSSStyleSheet();
   style.replaceSync(
     [
-      "button{border:0;display:flex;align-items:center;justify-content:center;gap:4px;color:white;width:100%;height:100%;border-radius:13px 0 0 13px;cursor:pointer;background:linear-gradient(115deg,#5822be,#8238f1);box-shadow:0 3px 16px #2d075744,inset 0 1px 1px #ffffff45;transition:transform .18s,filter .18s;animation:slide .28s cubic-bezier(.2,.8,.2,1) both}",
-      "button:hover{filter:brightness(1.14);transform:scale(1.09);transform-origin:right}",
-      "button:focus-visible{outline:3px solid #bfa3ff;outline-offset:2px}",
+      "button{border:0;display:flex;align-items:center;justify-content:center;gap:4px;color:white;width:100%;height:100%;border-radius:12px 0 0 12px;cursor:pointer;background:linear-gradient(135deg,#3730a3 0%,#4f46e5 58%,#6366f1 100%);box-shadow:-2px 6px 20px rgba(49,46,129,.36),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .18s cubic-bezier(.22,1,.36,1),filter .18s;animation:slide .28s cubic-bezier(.22,1,.36,1) both}",
+      "button:hover{filter:brightness(1.1);transform:scale(1.06);transform-origin:right}",
+      "button:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}",
       "button:active{filter:brightness(.94)}",
       "@keyframes slide{from{translate:110% 0;opacity:.3}}",
       "@media(prefers-reduced-motion:reduce){button{transition:none;animation:none}}",

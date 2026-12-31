@@ -53,10 +53,9 @@ try {
   await click("Create workspace");
   assert.equal(await page.locator(".grid button").count(), 4);
   await click("Account / Sign in");
-  assert.match(
-    await page.getByText("Create account").getAttribute("href"),
-    /auth\/register$/,
-  );
+  await page
+    .getByText("Install the extension to sign in or create an account.")
+    .waitFor();
   await page.keyboard.press("Escape");
   for (let i = 0; i < 13; i++) {
     await page.locator(".tool").nth(i).click();

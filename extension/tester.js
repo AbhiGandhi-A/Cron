@@ -1,3 +1,4 @@
+import { generateRandomApi } from "./random-api.js";
 import { importCollection, exportCollection, operations } from "./formats.js";
 import { api } from "./backend.js";
 import {
@@ -80,7 +81,6 @@ export function tester(c) {
     show,
     select,
     group,
-    link,
     selection,
     installed,
     add,
@@ -498,7 +498,9 @@ export function tester(c) {
     );
   }
   add(
-    link("Open website API tester ↗", "/api-tester"),
+    ...(installed
+      ? [button("Generate random API", () => generateRandomApi(c))]
+      : []),
     mode,
     method,
     url,
