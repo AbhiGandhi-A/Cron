@@ -229,12 +229,12 @@ function renderHeader() {
   toggle.append(el("span"));
   const brand = symbol(CodeXml, "Home", () => go(""));
   brand.className = "brand";
-  const collapse = symbol(ChevronDown, "Minimize toolbox", () =>
+  const collapse = symbol(ChevronDown, "Minimize DevDock", () =>
     minimize({ installed, page, main, query, workspace: space().name }),
   );
   collapse.className = "collapse";
   header.replaceChildren(
-    bar(brand, el("h1", "", "Developer Toolbox"), toggle, collapse, settings()),
+    bar(brand, el("h1", "", "DevDock"), toggle, collapse, settings()),
   );
   if (page) return;
   const search = el("label", "search"),
@@ -613,8 +613,8 @@ function go(id, selection = "") {
     });
     if (!installed) {
       const download = el("a", "primary", "Download Chrome extension");
-      download.href = "toolbox.zip";
-      download.download = "toolbox.zip";
+      download.href = "devdock.zip";
+      download.download = "devdock.zip";
       download.prepend(icon(Download));
       view.append(
         download,

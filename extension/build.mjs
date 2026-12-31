@@ -26,8 +26,10 @@ if (
 }
 const manifest = {
   manifest_version: 3,
-  name: "Developer Toolbox",
-  version: "0.3.0",
+  name: "DevDock",
+  version: "0.3.1",
+  description:
+    "Test APIs, format JSON, inspect network requests and check temporary email in a Chrome side panel.",
   minimum_chrome_version: "116",
   permissions: [
     "sidePanel",
@@ -40,9 +42,14 @@ const manifest = {
   optional_permissions: ["cookies", "notifications"],
   optional_host_permissions: ["http://*/*", "https://*/*"],
   devtools_page: "devtools.html",
-  icons: { 48: "icon.png" },
+  icons: {
+    16: "icon16.png",
+    32: "icon32.png",
+    48: "icon.png",
+    128: "icon128.png",
+  },
   host_permissions: [url.protocol + "//" + url.hostname + "/*"],
-  action: { default_title: "Open Developer Toolbox" },
+  action: { default_title: "Open DevDock" },
   side_panel: { default_path: "index.html" },
   background: { service_worker: "worker.js" },
 };
@@ -87,6 +94,9 @@ for (const name of [
   "devtools.html",
   "regex.js",
   "icon.png",
+  "icon16.png",
+  "icon32.png",
+  "icon128.png",
 ])
   files[name] = readFileSync(name);
 for (const [name, bytes] of Object.entries(files)) {
@@ -124,4 +134,4 @@ writeFileSync(
     .replaceAll("{{VERSION}}", manifest.version)
     .replaceAll("{{CHROME}}", manifest.minimum_chrome_version),
 );
-writeFileSync("public/toolbox.zip", zipSync(files));
+writeFileSync("public/devdock.zip", zipSync(files));

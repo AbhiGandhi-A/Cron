@@ -63,7 +63,7 @@ export function exportHar(rows, includeBodies = false) {
   return {
     log: {
       version: "1.2",
-      creator: { name: "Developer Toolbox", version: "0.3" },
+      creator: { name: "DevDock", version: "0.3.1" },
       entries: rows.map((r) => {
         const body = includeBodies && safeJson(r.body),
           response = includeBodies && safeJson(r.response);

@@ -1,0 +1,24 @@
+DevDock puts developer tools in a Chrome side panel so you can keep your app in view while you work. Test a sign-up flow, inspect a slow request or turn a JSON response into TypeScript without switching between a dozen tabs.
+
+Test APIs and webhooks
+Build REST and GraphQL requests, import cURL commands or Postman collections, and check response status, headers and body. Send requests directly from Chrome or use the server for supported destinations. Sign in to create a public sample API with randomized product data, then open its URL in the tester. You can also create webhooks and inspect incoming requests.
+
+Debug a page
+Review resource timings, inspect page elements and check browser storage. Open DevTools for same-origin network capture. Export a HAR file or send a captured request to the API tester.
+
+Work with JSON and test data
+Format, validate, compare and repair JSON. Explore a response as a tree or table, generate types and schemas, or convert between JSON, CSV, YAML and XML. Create sample records and export them as JSON, CSV or SQL.
+
+Check a sign-up flow
+Create a temporary inbox, read a test message and find its verification code. DevDock asks before filling an email address or code into a page.
+
+Keep everyday tools close
+Convert timestamps, test regular expressions, generate QR codes and save code snippets. Press Ctrl+K or Cmd+K inside DevDock to search. Pin favorite tools and organize your work in separate workspaces.
+
+Getting started
+Pin DevDock in Chrome and click its icon on a regular website. Chrome restricts inspection on some pages. Some tools request additional permissions when you use them.
+
+Local and connected features
+Many utilities, including JSON formatting and text conversions, work offline. Temporary email, server requests, generated APIs and AI features use online services. Some require a CronJobs account. Local-only mode in Privacy disables integrated cloud calls.
+
+Requires Chrome 116 or later.

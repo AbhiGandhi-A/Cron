@@ -35,7 +35,7 @@ try {
   await page.getByPlaceholder("Paste JSON").fill('{"test":1}');
   await click("Format");
   assert.match(await page.locator("pre").innerText(), /"test": 1/);
-  await click("Minimize toolbox");
+  await click("Minimize DevDock");
   await page.waitForSelector("#panel[hidden]", { state: "attached" });
   await page.waitForTimeout(350);
   await page.mouse.click(829, 425);

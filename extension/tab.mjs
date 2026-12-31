@@ -89,7 +89,7 @@ try {
   await click("JSON Studio");
   await panel.getByPlaceholder("Paste JSON").fill('{"draft":1}');
   await page.bringToFront();
-  await click("Minimize toolbox");
+  await click("Minimize DevDock");
   await page.waitForFunction(
     () =>
       document.elementFromPoint(innerWidth - 15, innerHeight / 2)?.style

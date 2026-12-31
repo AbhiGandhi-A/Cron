@@ -35,7 +35,7 @@ export function mountEdge(key, preview = false) {
   );
   root.adoptedStyleSheets = [style];
   const button = document.createElement("button");
-  button.title = "Reopen Developer Toolbox";
+  button.title = "Reopen DevDock";
   button.setAttribute("aria-label", button.title);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 40 24");
@@ -85,7 +85,7 @@ export function mountEdge(key, preview = false) {
       remove();
     } catch {
       button.disabled = false;
-      button.title = "Click the Developer Toolbox toolbar icon to reopen";
+      button.title = "Click the DevDock toolbar icon to reopen";
     }
   };
 }

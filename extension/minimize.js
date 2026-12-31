@@ -37,7 +37,7 @@ export async function minimize({ installed, page, main, query, workspace }) {
         panel.getAnimations().forEach((a) => a.cancel());
         panel.hidden = false;
         animate(false);
-        panel.querySelector('[aria-label="Minimize toolbox"]')?.focus();
+        panel.querySelector('[aria-label="Minimize DevDock"]')?.focus();
       },
       { once: true },
     );

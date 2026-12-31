@@ -1,4 +1,4 @@
-# Developer Toolbox 0.3
+# DevDock 0.3.1
 
 This directory is independent from the website. It builds a Manifest V3 Chrome side panel, a static web preview, and a downloadable ZIP. Only the optional sharing feature needs an extension-specific server route. There are no screenshot or scheduler tools.
 
@@ -14,7 +14,7 @@ npm run build
 1. Open chrome://extensions, turn on Developer mode and choose Load unpacked. Select the generated dist folder. After rebuilding, use Reload on the extension card.
 2. Pin the toolbar icon. Click it on an ordinary HTTP(S) page to open the panel and grant temporary tab access. Some Chrome pages cannot be inspected.
 3. Open Account in the installed extension to register or sign in. The session is shared with the website. If unavailable, check Chrome cookie and site access settings and refresh the session.
-4. For Vercel, create a separate project with **extension** as its root and the Other preset. The included vercel.json selects npm run build and public/. Use Download ZIP on the landing page to download toolbox.zip, extract it and load the extracted directory. A hosted preview cannot act as Chrome's side panel.
+4. For Vercel, create a separate project with **extension** as its root and the Other preset. The included vercel.json selects npm run build and public/. Use Download ZIP on the landing page to download devdock.zip, extract it and load the extracted directory. A hosted preview cannot act as Chrome's side panel.
 
 The landing page includes the live preview from preview.html. Get Extension opens the manual installation steps until you set CHROME_WEB_STORE_URL to the full https://chromewebstore.google.com/detail/... listing URL in .env.local or Vercel and rebuild.
 

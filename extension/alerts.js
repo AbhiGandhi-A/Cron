@@ -51,7 +51,7 @@ export async function checkWatches(browser, origin, now = Date.now()) {
       if (ids.some((id) => !watch.ids.includes(id)))
         await browser.notifications.create({
           type: "basic",
-          title: "Developer Toolbox",
+          title: "DevDock",
           message: webhook ? "New webhook request" : "New temporary email",
           iconUrl: "icon.png",
         });
