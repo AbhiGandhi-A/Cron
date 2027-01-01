@@ -1,82 +1,76 @@
-import { tab, SiteAccessRequired } from "./shared.js";
+import { currentSite, sitePattern } from "./shared.js";
 
-export function installSiteAccess({ main, el, btn, signal, toast }) {
-  const card = el("section", "stack site-access");
-  const status = el("p");
-  status.setAttribute("role", "status");
+export function installSiteAccess({ el, btn, signal, toast }) {
   let current,
     epoch = 0;
-  const request = btn(
+  const card = el("section", "site-strip");
+  const label = el("span");
+  label.setAttribute("role", "status");
+  const grant = btn(
     "Grant site access",
     async () => {
-      const id = current;
+      // The permission prompt must run directly inside the button gesture.
+      const target = current;
+      if (!target) return;
       try {
-        await chrome.permissions.addHostAccessRequest({ tabId: id });
-        if (current === id)
-          status.textContent =
-            "Approve DevDock in Chrome’s Extensions menu beside the address bar. Chrome will remember this site. If no request appears, use the right-click option below.";
-      } catch {
-        status.textContent =
-          "Chrome couldn’t show the request. Right-click a blank area of the website and choose Allow DevDock on this tab.";
+        const allowed = await chrome.permissions.request({
+          origins: [sitePattern(target)],
+        });
+        if (signal.aborted) return;
+        await refresh();
+        toast(
+          allowed
+            ? "Access saved for " + new URL(target.url).hostname
+            : "Access declined. You can try again here.",
+        );
+      } catch (error) {
+        if (!signal.aborted)
+          toast(error.message || "Chrome could not grant access to this site.");
       }
     },
     "primary",
   );
-  const check = btn("Check access", () => refresh(true, true), "outline");
-  const hint = el(
-    "p",
-    "",
-    "For temporary access, right-click a blank part of the page and choose “Allow DevDock on this tab”. Chrome internal pages and the Chrome Web Store cannot be inspected.",
-  );
-  async function refresh(scroll = false, manual = false) {
+  card.append(label, grant);
+  card.hidden = true;
+  async function refresh(force = false) {
     const version = ++epoch;
     try {
-      await tab();
-      if (signal.aborted || epoch !== version) return;
-      if (card.isConnected || manual)
-        toast("Site access available. Choose your tool again.");
-      card.remove();
-      current = undefined;
+      const target = await currentSite();
+      const granted = await chrome.permissions.contains({
+        origins: [sitePattern(target)],
+      });
+      if (signal.aborted || version !== epoch) return;
+      current = target;
+      const { host, origin } = new URL(target.url);
+      label.textContent = host;
+      label.title = origin;
+      card.classList.toggle("allowed", granted);
+      card.hidden = false;
+      grant.hidden = granted;
+      grant.title = "Allow DevDock on " + origin + " across visits and tools";
+      if (force && !granted) grant.focus();
     } catch (error) {
-      if (signal.aborted || epoch !== version) return;
-      const grantable = error instanceof SiteAccessRequired;
-      current = error.tabId;
-      status.textContent = grantable
-        ? "Allow DevDock to inspect the current website. Switch sites to change the target."
-        : error.message;
-      request.hidden = !grantable || !chrome.permissions.addHostAccessRequest;
-      hint.hidden = !grantable;
-      card.replaceChildren(
-        el("strong", "", "Page access"),
-        status,
-        request,
-        hint,
-        check,
-      );
-      if (!card.isConnected) main.firstElementChild.after(card);
-      if (scroll) main.scrollTop = 0;
+      if (signal.aborted || version !== epoch) return;
+      current = null;
+      card.hidden = true;
+      if (force) toast(error.message);
     }
   }
-  const changed = () => {
-    void refresh();
+  const changed = () => void refresh();
+  const updated = (_id, change, t) => {
+    if (t.active && (change.url || change.status === "complete")) changed();
   };
-  const updated = (id, change, t) => {
-    if (t.active && change.status === "complete") changed();
-  };
-  const message = (m) => {
-    if (m.type === "tab-granted") changed();
-  };
-  for (const [event, cb] of [
+  for (const [event, listener] of [
     [chrome.tabs.onActivated, changed],
     [chrome.tabs.onUpdated, updated],
     [chrome.permissions.onAdded, changed],
     [chrome.permissions.onRemoved, changed],
-    [chrome.runtime.onMessage, message],
   ]) {
-    event.addListener(cb);
-    signal.addEventListener("abort", () => event.removeListener(cb), {
+    event.addListener(listener);
+    signal.addEventListener("abort", () => event.removeListener(listener), {
       once: true,
     });
   }
+  refresh.card = card;
   return refresh;
 }

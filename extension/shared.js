@@ -86,12 +86,15 @@ export class SiteAccessRequired extends Error {
     this.tabId = tabId;
   }
 }
-export async function tab() {
+export async function currentSite() {
   if (!globalThis.chrome?.runtime?.id)
     throw Error("Install the extension to inspect tabs.");
   const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!t?.id) throw Error("Open a website in this window first.");
-  if (!t.url) throw new SiteAccessRequired(t.id);
+  if (!t.url)
+    throw Error(
+      "Chrome has not shared the current address. Check extension permissions.",
+    );
   const { hostname: host, protocol, pathname } = new URL(t.url);
   if (
     !["http:", "https:"].includes(protocol) ||
@@ -107,6 +110,25 @@ export async function tab() {
       .some((x) => x && (host === x || host.endsWith("." + x)))
   )
     throw Error("This site is excluded in Privacy.");
+  return t;
+}
+export function sitePattern(t) {
+  const { protocol, hostname } = new URL(t.url);
+  return protocol + "//" + hostname + "/*";
+}
+export async function tab() {
+  const t = await currentSite();
+  if (!(await chrome.permissions.contains({ origins: [sitePattern(t)] }))) {
+    // Toolbar and context menu actions may have given temporary activeTab access.
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId: t.id },
+        func: () => true,
+      });
+    } catch {
+      throw new SiteAccessRequired(t.id);
+    }
+  }
   return t;
 }
 export async function run(func, ...args) {

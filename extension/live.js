@@ -84,7 +84,7 @@ function monitor(key, origin) {
     configurable: true,
     value: { stop, rows },
   });
-  return true;
+  return performance.timeOrigin;
 }
 function clean(line) {
   return redact(line.slice(0, 800))
@@ -93,6 +93,14 @@ function clean(line) {
     .replace(/[\w-]{28,}/g, "[hidden]");
 }
 function hint(text) {
+  if (/ERR_TIMED_OUT|ERR_CONNECTION_TIMED_OUT/.test(text))
+    return "The request took too long. Check the connection and whether the destination is reachable. Retry once.";
+  if (/ERR_BLOCKED_BY_CLIENT/.test(text))
+    return "A browser setting or extension blocked this request. Check site permissions and content filters.";
+  if (/ERR_NAME_NOT_RESOLVED/.test(text))
+    return "The browser could not resolve the host name. Check its spelling and DNS settings.";
+  if (/ERR_|Network request failed/.test(text))
+    return "No usable response arrived. Inspect this request in the DevTools Network tab.";
   if (/401|403/.test(text))
     return "Check that you are signed in and have permission to access this resource.";
   if (/404/.test(text))
@@ -131,6 +139,52 @@ export function consoleControls(c) {
     "Start listening, then reproduce the problem on the selected page.",
   );
   feed.append(empty);
+  const instructions = "Open DevTools on this tab to include network failures.";
+  const networkState = el("small", "", instructions);
+  function connect(session) {
+    if (active !== session || session.port) return;
+    const port = chrome.runtime.connect({
+      name: "devdock-errors:" + session.target.tabId,
+    });
+    session.port = port;
+    port.onDisconnect.addListener(() => {
+      void chrome.runtime.lastError;
+      if (session.port !== port) return;
+      session.connected = false;
+      session.port = null;
+      if (active === session)
+        networkState.textContent =
+          "Open DevTools on the monitored tab to see network failures.";
+    });
+    port.onMessage.addListener((rows) => {
+      if (active !== session || session.port !== port) return;
+      session.connected = true;
+      networkState.textContent =
+        "DevTools connected · failed requests included";
+      for (const row of rows) if (row.time + 2 >= session.since) append(row);
+      status();
+    });
+    port.postMessage({ since: session.since });
+  }
+  function ready(msg, sender) {
+    if (
+      sender.id === chrome.runtime.id &&
+      active &&
+      msg.type === "devdock-network-ready" &&
+      msg.tabId === active.target.tabId &&
+      !active.connected
+    ) {
+      active.port?.disconnect();
+      active.port = null;
+      connect(active);
+    }
+  }
+  chrome.runtime.onMessage.addListener(ready);
+  signal.addEventListener(
+    "abort",
+    () => chrome.runtime.onMessage.removeListener(ready),
+    { once: true },
+  );
   function status() {
     state.textContent = active ? "● Live · " + active.origin : "Stopped";
     state.classList.toggle("running", !!active);
@@ -195,13 +249,18 @@ export function consoleControls(c) {
   function append(row) {
     if (
       typeof row?.text !== "string" ||
-      !["HTTP", "Console", "JavaScript", "Promise", "Resource"].includes(
-        row.kind,
-      )
+      ![
+        "HTTP",
+        "Console",
+        "JavaScript",
+        "Promise",
+        "Resource",
+        "Network",
+      ].includes(row.kind)
     )
       return;
     const text = clean(row.text),
-      key = row.kind + text;
+      key = row.kind + text + (row.host || "");
     count++;
     let rec = records.get(key);
     if (!rec) {
@@ -210,7 +269,7 @@ export function consoleControls(c) {
         note = el("div", "ai-note");
       card.append(
         label,
-        el("pre", "", text),
+        el("pre", "", row.host ? row.host + " · " + text : text),
         el("p", "", hint(text)),
         note,
         bar(
@@ -222,7 +281,14 @@ export function consoleControls(c) {
           ),
         ),
       );
-      rec = { text, card, label, note, n: 0 };
+      rec = {
+        text,
+        searchText: (row.host || "") + " " + text,
+        card,
+        label,
+        note,
+        n: 0,
+      };
       enqueue(rec);
     }
     records.delete(key);
@@ -233,7 +299,9 @@ export function consoleControls(c) {
       new Date(Number(row.time)).toLocaleTimeString() +
       " · ×" +
       ++rec.n;
-    rec.card.hidden = !text.toLowerCase().includes(search.value.toLowerCase());
+    rec.card.hidden = !rec.searchText
+      .toLowerCase()
+      .includes(search.value.toLowerCase());
     empty.remove();
     feed.prepend(rec.card);
     if (records.size > 100) {
@@ -244,9 +312,10 @@ export function consoleControls(c) {
       if (i >= 0) queue.splice(i, 1);
     }
   }
-  function clear() {
+  function clear(resetTime = true) {
     generation++;
     queue.length = 0;
+    if (active && resetTime) active.since = Date.now();
     records.clear();
     count = 0;
     feed.replaceChildren(empty);
@@ -255,6 +324,8 @@ export function consoleControls(c) {
   async function stop() {
     const prior = active;
     active = null;
+    prior?.port?.disconnect();
+    networkState.textContent = instructions;
     clearInterval(timer);
     disable();
     if (prior)
@@ -280,7 +351,15 @@ export function consoleControls(c) {
       });
       if (active !== session) return;
       if (!Array.isArray(data?.result)) throw Error();
-      for (const row of data.result.slice(-100)) append(row);
+      for (const row of data.result.slice(-100)) {
+        if (
+          !row ||
+          row.kind === "Network" ||
+          (session.connected && row.kind === "HTTP")
+        )
+          continue;
+        append({ kind: row.kind, text: row.text, time: row.time });
+      }
       if (data.result.length) status();
       void explain();
     } catch {
@@ -301,8 +380,8 @@ export function consoleControls(c) {
         key = "devdock-" + crypto.randomUUID();
       if (
         !approve(
-          "live-errors",
-          "Collect new console errors, uncaught errors, rejected promises and failed resources on this tab for up to ten minutes? Groq is off by default.",
+          "live-errors-v2",
+          "Collect page errors and failed requests for ten minutes? With DevTools open, this includes recent failures on this page and third-party hosts. Only method, host, time and failure status are shown for network requests. Groq is off by default.",
           origin,
         )
       )
@@ -316,6 +395,7 @@ export function consoleControls(c) {
       if (!result?.result) throw Error("Page changed. Please start again.");
       active = {
         origin,
+        since: result.result,
         key,
         target: { tabId: t.id, documentIds: [result.documentId] },
       };
@@ -324,7 +404,10 @@ export function consoleControls(c) {
         return;
       }
       search.value = "";
-      clear();
+      clear(false);
+      networkState.textContent =
+        "Open DevTools on the monitored tab to see network failures.";
+      connect(active);
       timer = setInterval(read, 500);
       toast("Listening for error events for 10 minutes");
     },
@@ -370,13 +453,14 @@ export function consoleControls(c) {
   });
   search.oninput = () => {
     for (const r of records.values())
-      r.card.hidden = !r.text
+      r.card.hidden = !r.searchText
         .toLowerCase()
         .includes(search.value.toLowerCase());
   };
   signal.addEventListener("abort", () => void stop(), { once: true });
   root.append(
     state,
+    networkState,
     bar(start, stopButton),
     auto,
     el(

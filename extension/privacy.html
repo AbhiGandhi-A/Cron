@@ -51,6 +51,10 @@
       </p>
       <h2>Browser and workspace data</h2>
       <p>
+        DevDock uses Chrome’s tabs permission to identify the active website
+        when the panel opens and when you switch tabs. The displayed site and
+        permission checks are local. Chrome remembers approved host permissions
+        across visits until you revoke them in extension settings.
         When you use a page tool, DevDock can process the selected tab&#x27;s
         URL, title, selected text, page content, links, styles, form fields,
         performance measurements, errors and browser storage. Inspection and
@@ -116,8 +120,17 @@
         <li>
           AI features send submitted prompts, code or diagnostic context through
           CronJobs to Groq for processing. Follow-up questions can include the
-          last three exchanges from the active thread. Live Console monitors
-          new errors in the selected page for up to ten minutes. If you enable
+          last three exchanges from the active thread. When you request analysis
+          of the current website and approve sharing for that site, DevDock sends
+          your question, site origin, masked page title, structural checks,
+          resource counts, loading measurements and available network error codes
+          through CronJobs to Groq. The diagnostic snapshot excludes form values,
+          cookies, full URLs and raw page content. Reset these approvals in Privacy. Live Console monitors
+          new errors in the selected page for up to ten minutes. With DevTools
+          open, it also shows recent and new failed requests for that page,
+          including third-party hosts. These entries contain the host, method,
+          time and failure status. Only the method and failure status from
+          these entries are used for automatic suggestions. If you enable
           Groq suggestions, recent and new error text is automatically sent
           through CronJobs to Groq. Masking can miss personal data or secrets.
           Stop suggestions to prevent further submissions. Do not include secrets or personal

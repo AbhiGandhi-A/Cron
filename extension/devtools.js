@@ -74,3 +74,84 @@ chrome.devtools.network.onRequestFinished.addListener((entry) => {
       await chrome.storage.session.set({ [key]: session });
     });
 });
+
+// Only pass failure metadata to the listening panel. Never forward URLs, headers or bodies.
+function failure(entry, since) {
+  const { request, response } = entry;
+  const time = Date.parse(entry.startedDateTime);
+  if (!Number.isFinite(time) || time + 2 < since || !request) return;
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
+  if (!/^https?:$/.test(url.protocol)) return;
+  const status = response?.status;
+  const code = String(
+    response?._error || entry._error || response?.statusText || "",
+  ).match(/net::ERR_[A-Z0-9_]+/)?.[0];
+  if (!code && !(status >= 400 || status <= 0)) return;
+  const reason =
+    code || (status >= 400 ? "HTTP " + status : "Network request failed");
+  const method = /^[A-Z]{1,16}$/.test(request.method)
+    ? request.method
+    : "Request";
+  return { kind: "Network", text: method + " " + reason, host: url.host, time };
+}
+
+if (chrome.runtime?.onConnect) {
+  const tabId = chrome.devtools.inspectedWindow.tabId;
+  chrome.runtime.onConnect.addListener((port) => {
+    if (
+      port.name !== "devdock-errors:" + tabId ||
+      port.sender?.id !== chrome.runtime.id ||
+      port.sender?.url !== chrome.runtime.getURL("index.html")
+    )
+      return;
+    let started = false,
+      closed = false;
+    let send;
+    function stop() {
+      closed = true;
+      if (send) chrome.devtools.network.onRequestFinished.removeListener(send);
+      chrome.devtools.network.onNavigated.removeListener(stop);
+      port.disconnect();
+    }
+    port.onDisconnect.addListener(stop);
+    port.onMessage.addListener(({ since }) => {
+      if (started || closed || !Number.isFinite(since)) return;
+      started = true;
+      chrome.devtools.network.onNavigated.addListener(stop);
+      const pending = [];
+      let loading = true;
+      send = (entry) => {
+        const row = failure(entry, since);
+        if (!row || closed) return;
+        if (loading) {
+          pending.push(row);
+          if (pending.length > 100) pending.shift();
+        } else port.postMessage([row]);
+      };
+      chrome.devtools.network.onRequestFinished.addListener(send);
+      chrome.devtools.network.getHAR((har) => {
+        if (closed) return;
+        const recent = (har?.entries || [])
+          .map((entry) => failure(entry, since))
+          .filter(Boolean)
+          .slice(-100);
+        const seen = new Set(recent.map((row) => JSON.stringify(row)));
+        loading = false;
+        port.postMessage(
+          [
+            ...recent,
+            ...pending.filter((row) => !seen.has(JSON.stringify(row))),
+          ].slice(-100),
+        );
+      });
+    });
+  });
+  chrome.runtime
+    .sendMessage({ type: "devdock-network-ready", tabId })
+    .catch(() => {});
+}

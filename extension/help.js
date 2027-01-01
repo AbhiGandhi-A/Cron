@@ -31,6 +31,8 @@ const start = {
     "Adjust appearance, preferences and optional sharing. Review exported data before giving it to anyone.",
 };
 const tips = {
+  "Analyze current page":
+    "Collect the active page’s title, site, accessibility checks, loading measurements and available HTTP failures. Review the first sharing prompt for this site. Open the Page report in your message to see what was measured.",
   "Apply parameters":
     "Rebuild the URL using the query parameters in the editor.",
   Bookmark: "Save the current URL in this workspace for reuse.",
@@ -183,7 +185,7 @@ const tips = {
   "Read errors":
     "Refresh the error feed immediately. While listening it also updates automatically.",
   "Listen for new errors":
-    "Monitor this page for up to ten minutes. Reproduce the bug after starting. Previous console history is unavailable.",
+    "Monitor this page for up to ten minutes. Reproduce the bug after starting. Keep DevTools open to include recent failed requests on this page and new network errors. Earlier JavaScript console messages are unavailable.",
   "Enable Groq suggestions":
     "Send up to ten recent and then new distinct errors for plain-language suggestions. Requires sign-in. Review the site for private data first.",
   "Stop Groq suggestions":
@@ -316,7 +318,7 @@ const tips = {
   Unique: "Remove duplicate lines.",
   Statistics: "Count text and line statistics.",
   "Grant site access":
-    "Ask Chrome for this website’s permission. Approve it from the Extensions menu.",
+    "Choose Allow in Chrome to remember access for this site across DevDock tools.",
   "Check access":
     "Check the current page permission again after granting access.",
   "Refresh session":

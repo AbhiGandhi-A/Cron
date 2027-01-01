@@ -216,12 +216,13 @@ function btn(label, action, cls = "", image) {
     } catch (e) {
       if (e instanceof SiteAccessRequired && b.isConnected) {
         siteAccess ??= installSiteAccess({
-          main,
+          header,
           el,
           btn,
           signal: controller.signal,
           toast,
         });
+        if (!siteAccess.card.isConnected) header.append(siteAccess.card);
         await siteAccess(true);
       } else if (e instanceof SignInRequired && b.isConnected) {
         if (!main.querySelector(".signin-required")) {
@@ -276,6 +277,7 @@ function renderHeader() {
   header.replaceChildren(
     bar(brand, el("h1", "", "DevDock"), toggle, collapse, settings()),
   );
+  if (installed && siteAccess) header.append(siteAccess.card);
   if (page) return;
   const search = el("label", "search"),
     field = input("Search tools...", query);
@@ -458,6 +460,21 @@ function go(id, selection = "") {
     );
     save();
   }
+  if (
+    installed &&
+    ["", "quality", "frontend", "storage", "network", "console", "ai"].includes(
+      id,
+    )
+  ) {
+    siteAccess = installSiteAccess({
+      header,
+      el,
+      btn,
+      signal: controller.signal,
+      toast,
+    });
+    siteAccess();
+  }
   renderHeader();
   renderFooter();
   main.scrollTop = 0;
@@ -498,19 +515,6 @@ function go(id, selection = "") {
   const view = el("section", "stack");
   main.replaceChildren(el("div", "stack"), view);
   main.firstChild.append(top);
-  if (
-    installed &&
-    ["quality", "frontend", "storage", "network", "console"].includes(id)
-  ) {
-    siteAccess = installSiteAccess({
-      main,
-      el,
-      btn,
-      signal: controller.signal,
-      toast,
-    });
-    siteAccess();
-  }
   if (tool) {
     renderTool(id, {
       view,
