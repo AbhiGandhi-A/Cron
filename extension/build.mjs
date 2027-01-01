@@ -15,10 +15,6 @@ const url = new URL(
     config.NEXTAUTH_URL ||
     "https://cronjobs.site",
 );
-// The extension uses the requested deployment domain.
-if (url.hostname === "cronjobs.site") {
-  url.href = "https://cronjobfree.vercel.app";
-}
 if (
   url.protocol !== "https:" &&
   !(
@@ -31,7 +27,7 @@ if (
 const manifest = {
   manifest_version: 3,
   name: "DevDock",
-  version: "0.3.19",
+  version: "0.3.20",
   description:
     "Test APIs, format JSON, inspect network requests and check temporary email in a Chrome side panel.",
   minimum_chrome_version: "116",
