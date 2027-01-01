@@ -224,7 +224,7 @@ const tips = {
   "Apply selected severity":
     "Update this issue with the severity selected above.",
   "Ask assistant":
-    "Send the current prompt through CronJobs to Groq. Create API makes a real private endpoint.",
+    "Send the current prompt through CronJobs to Groq. Create API makes a real endpoint with AI-selected, public or private bearer-key authentication.",
   "New chat":
     "Clear the active thread and start with no previous messages. Saved local history remains.",
   "Local conversations":

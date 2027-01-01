@@ -11,6 +11,14 @@ export function chatPanel(c, mode, msg, history) {
   const { el, btn, button, bar, signal, toast } = c;
   const thread = el("div", "chat-thread"),
     composer = el("div", "composer");
+  const authChoice = el("select", "api-auth-choice");
+  authChoice.setAttribute("aria-label", "API authentication");
+  authChoice.append(
+    new Option("AI decides", ""),
+    new Option("Public", "public"),
+    new Option("Private", "bearer"),
+  );
+  authChoice.hidden = true;
   thread.setAttribute("role", "log");
   thread.setAttribute("aria-label", "Conversation");
   const turns = [];
@@ -83,6 +91,7 @@ export function chatPanel(c, mode, msg, history) {
       fresh.disabled =
       clear.disabled =
       recall.disabled =
+      authChoice.disabled =
         value;
   }
   const analyze = button("Analyze current page", () => {
@@ -101,6 +110,7 @@ export function chatPanel(c, mode, msg, history) {
     async () => {
       const task = mode.value,
         create = task === "Create API";
+      const authMode = authChoice.value || undefined;
       const message =
         (task === "Chat" ? "" : task + ": ") + redact(msg.value.trim());
       if (!msg.value.trim() || message.length > 4000)
@@ -151,9 +161,23 @@ export function chatPanel(c, mode, msg, history) {
           return;
       } else if (
         !approve(
-          create ? "groq-create" : "groq-thread-v1",
           create
-            ? "Create a private API using Groq?\n" + message
+            ? "groq-create-" +
+              (authMode === "public"
+                ? "public"
+                : authMode === "bearer"
+                  ? "private"
+                  : "auto")
+            : "groq-thread-v1",
+          create
+            ? "Create an API using Groq with " +
+                (authMode === "public"
+                  ? "public open access"
+                  : authMode === "bearer"
+                    ? "private bearer-key authentication"
+                    : "AI-selected authentication") +
+                "?\n" +
+                message
             : "Send messages and up to three recent exchanges from this chat through CronJobs to Groq?\n\n" +
                 prompt,
         )
@@ -181,7 +205,7 @@ export function chatPanel(c, mode, msg, history) {
         const result = await api(
           create ? "ai/create-api" : "ai/chat",
           create
-            ? { description: message, authMode: "private" }
+            ? { description: message, authMode }
             : { message: prompt },
         );
         if (signal.aborted) return;
@@ -234,6 +258,11 @@ export function chatPanel(c, mode, msg, history) {
       if (!busy) send.click();
     }
   };
+  const updateAuthChoice = () => {
+    authChoice.hidden = mode.value !== "Create API";
+  };
+  mode.addEventListener("change", updateAuthChoice);
+  updateAuthChoice();
   const fresh = button("New chat", () => {
     reset();
     msg.value = "";
@@ -249,7 +278,7 @@ export function chatPanel(c, mode, msg, history) {
     toast("Local conversations cleared");
   });
   reset();
-  composer.append(msg, send);
+  composer.append(authChoice, msg, send);
   c.add(
     bar(mode, fresh),
     analyze,
