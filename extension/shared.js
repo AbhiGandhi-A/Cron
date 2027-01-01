@@ -173,6 +173,41 @@ export function ui(ctx) {
   let last = "";
   function structuredPreview(value) {
     const root = el("div", "structured-preview");
+    const headers =
+      value && typeof value === "object" && value.responseHeaders
+        ? value.responseHeaders
+        : {};
+    const contentType =
+      Object.entries(headers).find(
+        ([key]) => key.toLowerCase() === "content-type",
+      )?.[1] || "";
+    const htmlBody =
+      value &&
+      typeof value === "object" &&
+      typeof value.responseBody === "string" &&
+      (String(contentType).toLowerCase().includes("text/html") ||
+        /^\s*(?:<!doctype html|<html|<head|<body)/i.test(
+          value.responseBody,
+        ));
+    if (htmlBody) {
+      const summary = el("div", "response-summary");
+      summary.append(
+        el("div", "response-metric", "Status " + value.httpStatus),
+        el("div", "response-metric", "Time " + value.responseTime + " ms"),
+        el("div", "response-metric", "Size " + value.responseSize + " B"),
+      );
+      const preview = el("iframe", "response-html-preview");
+      preview.title = "HTML response preview";
+      preview.sandbox = "";
+      preview.referrerPolicy = "no-referrer";
+      preview.srcdoc = value.responseBody;
+      const headerDetails = el("details", "response-headers");
+      headerDetails.append(
+        el("summary", "", "Response headers"),
+        el("pre", "", json(headers)),
+      );
+      root.append(summary, preview, headerDetails);
+    }
     const images = [];
     const collect = (x) => {
       if (!x || typeof x !== "object") return;
@@ -263,7 +298,7 @@ export function ui(ctx) {
       card.append(fields);
       return card;
     };
-    root.append(render(value));
+    if (!htmlBody) root.append(render(value));
     if (images.length) {
       const all = btn(
         "Download all images",
