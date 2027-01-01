@@ -397,7 +397,7 @@ try {
   await click("Run accessibility audit");
   await result(/"violations"/);
   await click("Performance");
-  await result(/"coreWebVitals"/);
+  await result(/Core Web Vitals/);
   await home("Frontend Inspector");
   await click("Inspect");
   await result(/"xpath"/);

@@ -1,5 +1,5 @@
 import { approve } from "./confirmations.js";
-import { run, tab, remote, http, redact } from "./shared.js";
+import { run, tab, remote, http, redact, download } from "./shared.js";
 import { formatHex, formatRgb, parse as color, wcagContrast } from "culori";
 import DOMPurify from "dompurify";
 
@@ -371,6 +371,128 @@ export function pages(id, c) {
   } = c;
   const actions = (names) =>
     bar(...names.map((k) => act(k, async () => redact(await run(inspect, k)))));
+  const jsonToggle = (data, label = "Show JSON") => {
+    const raw = el("pre", "raw-json", JSON.stringify(data, null, 2));
+    raw.hidden = true;
+    const toggle = button(label);
+    toggle.onclick = () => {
+      raw.hidden = !raw.hidden;
+      toggle.textContent = raw.hidden ? label : "Hide JSON";
+    };
+    return [toggle, raw];
+  };
+  const formatBytes = (bytes) =>
+    bytes < 1024
+      ? bytes + " B"
+      : bytes < 1024 * 1024
+        ? (bytes / 1024).toFixed(1) + " KB"
+        : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  const metric = (label, value) => {
+    const card = el("div", "metric-card");
+    card.append(el("small", "", label), el("strong", "", value));
+    return card;
+  };
+  const performanceUI = (data) => {
+    const card = el("section", "stack quality-performance");
+    const metrics = el("div", "metric-grid");
+    const paints = Object.fromEntries(data.paints || []);
+    const transfer = data.transferBytes || {};
+    const totalBytes = Object.values(transfer).reduce(
+      (sum, value) => sum + (Number(value) || 0),
+      0,
+    );
+    metrics.append(
+      metric("Time to first byte", Math.round(data.firstByteMs || 0) + " ms"),
+      metric("Page load", Math.round(data.loadMs || 0) + " ms"),
+      metric(
+        "First contentful paint",
+        paints["first-contentful-paint"] !== undefined
+          ? Math.round(paints["first-contentful-paint"]) + " ms"
+          : "Unavailable",
+      ),
+      metric("Transferred", formatBytes(totalBytes)),
+    );
+    const vitals = el("section", "metric-section");
+    vitals.append(el("strong", "", "Core Web Vitals"));
+    const entries = Object.entries(data.coreWebVitals || {});
+    vitals.append(
+      entries.length
+        ? el(
+            "div",
+            "metric-list",
+            entries
+              .map(([name, value]) => name + ": " + JSON.stringify(value))
+              .join("\n"),
+          )
+        : p("No readings yet. Interact with the page and check again."),
+    );
+    const bytes = el("section", "metric-section");
+    bytes.append(el("strong", "", "Transfer by resource"));
+    const resourceEntries = Object.entries(transfer);
+    bytes.append(
+      resourceEntries.length
+        ? el(
+            "div",
+            "metric-list",
+            resourceEntries
+              .map(([name, value]) => name + ": " + formatBytes(value))
+              .join("\n"),
+          )
+        : p("No transfer data available."),
+    );
+    const raw = jsonToggle(data);
+    card.append(metrics, vitals, bytes, bar(raw[0]), raw[1]);
+    card.append(
+      bar(
+        button("Copy result", async () => {
+          await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+          toast("Copied");
+        }),
+        button("Download", () =>
+          download("result.txt", JSON.stringify(data, null, 2)),
+        ),
+      ),
+    );
+    return card;
+  };
+  const socialPreviewUI = (data) => {
+    const card = el("section", "stack social-preview");
+    const preview = el("article", "social-preview-card");
+    const imageUrl =
+      data["og:image"] ||
+      data["twitter:image"] ||
+      data["twitter:image:src"];
+    if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+      const image = el("img", "social-preview-image");
+      image.src = imageUrl;
+      image.alt = data["og:title"] || data["twitter:title"] || "Link preview";
+      image.onerror = () => image.remove();
+      preview.append(image);
+    }
+    const body = el("div", "social-preview-body");
+    const url = data["og:url"] || data["twitter:url"] || "";
+    let site = "Link preview";
+    try {
+      site = new URL(url).hostname;
+    } catch {}
+    body.append(
+      el("small", "social-preview-site", site),
+      el(
+        "strong",
+        "social-preview-title",
+        data["og:title"] || data["twitter:title"] || "No title",
+      ),
+      p(
+        data["og:description"] ||
+          data["twitter:description"] ||
+          "No description provided.",
+      ),
+    );
+    preview.append(body);
+    const raw = jsonToggle(data);
+    card.append(preview, bar(raw[0]), raw[1]);
+    return card;
+  };
   if (!installed)
     add(
       p(
@@ -419,24 +541,14 @@ export function pages(id, c) {
           func: inspect,
           args: ["Performance"],
         });
-        return data.result;
+        return performanceUI(data.result);
       }),
       p(
         "Performance shows available Web Vitals. Interact with the page and check again for new readings.",
       ),
       act("Social preview", async () => {
         const data = await run(inspect, "Social preview");
-        const card = el("div", "stack");
-        card.append(
-          el(
-            "strong",
-            "",
-            data["og:title"] || data["twitter:title"] || "No title",
-          ),
-          p(data["og:description"] || data["twitter:description"] || ""),
-          el("pre", "", JSON.stringify(data, null, 2)),
-        );
-        return card;
+        return socialPreviewUI(data);
       }),
       group(
         "Contrast checker",
