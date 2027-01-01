@@ -1264,6 +1264,60 @@ canvas {
   width: 100%;
   font-family: var(--font-mono);
 }
+.structured-preview {
+  display: grid;
+  gap: 10px;
+  max-width: 100%;
+}
+.structured-list {
+  display: grid;
+  gap: 8px;
+}
+.structured-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.structured-fields {
+  display: grid;
+  gap: 7px;
+}
+.structured-field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.structured-key {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+.structured-url {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.structured-null {
+  color: var(--muted);
+}
+.structured-image {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.structured-preview .raw-json {
+  width: 100%;
+  margin: 0;
+}
 .quality-performance,
 .social-preview {
   max-width: 100%;

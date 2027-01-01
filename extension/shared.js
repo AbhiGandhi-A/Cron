@@ -170,10 +170,76 @@ export function ui(ctx) {
   const button = (name, fn) => btn(name, fn, "outline");
   const result = el("div", "result");
   let last = "";
+  function structuredPreview(value) {
+    const root = el("div", "structured-preview");
+    const primitive = (x) => {
+      if (x === null) return el("span", "structured-null", "null");
+      if (typeof x === "string" && /^https?:\/\//i.test(x)) {
+        const link = el("a", "structured-url", x);
+        link.href = x;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        return link;
+      }
+      return el("span", "", String(x));
+    };
+    const render = (x) => {
+      if (x === null || typeof x !== "object") return primitive(x);
+      if (Array.isArray(x)) {
+        const list = el("div", "structured-list");
+        for (const item of x) {
+          const card = el("div", "structured-card");
+          card.append(render(item));
+          list.append(card);
+        }
+        return list;
+      }
+      const card = el("div", "structured-card");
+      const src =
+        typeof x.src === "string" && /^https?:\/\//i.test(x.src)
+          ? x.src
+          : typeof x.url === "string" && /\.(?:avif|gif|jpe?g|png|svg|webp)(?:[?#]|$)/i.test(x.url)
+            ? x.url
+            : null;
+      if (src) {
+        const image = el("img", "structured-image");
+        image.src = src;
+        image.alt = typeof x.alt === "string" ? x.alt : "Preview";
+        image.onerror = () => image.remove();
+        card.append(image);
+      }
+      const fields = el("div", "structured-fields");
+      for (const [key, item] of Object.entries(x)) {
+        const row = el("div", "structured-field");
+        row.append(el("small", "structured-key", key), render(item));
+        fields.append(row);
+      }
+      card.append(fields);
+      return card;
+    };
+    root.append(render(value));
+    const raw = el("pre", "raw-json", last);
+    raw.hidden = true;
+    const toggle = button("Show JSON");
+    toggle.onclick = () => {
+      raw.hidden = !raw.hidden;
+      toggle.textContent = raw.hidden ? "Show JSON" : "Hide JSON";
+    };
+    root.append(bar(toggle), raw);
+    return root;
+  }
   function show(x) {
     if (x === undefined || signal.aborted) return;
     last = pretty(x);
-    result.replaceChildren(x instanceof Node ? x : el("pre", "", last));
+    const structured =
+      !(x instanceof Node) && x !== null && typeof x === "object";
+    result.replaceChildren(
+      x instanceof Node
+        ? x
+        : structured
+          ? structuredPreview(x)
+          : el("pre", "", last),
+    );
     if (!(x instanceof Node))
       result.append(
         bar(

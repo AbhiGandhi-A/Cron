@@ -31,7 +31,7 @@ if (
 const manifest = {
   manifest_version: 3,
   name: "DevDock",
-  version: "0.3.15",
+  version: "0.3.16",
   description:
     "Test APIs, format JSON, inspect network requests and check temporary email in a Chrome side panel.",
   minimum_chrome_version: "116",
@@ -139,6 +139,6 @@ writeFileSync(
     .replaceAll("{{VERSION}}", manifest.version)
     .replaceAll("{{CHROME}}", manifest.minimum_chrome_version),
 );
-writeFileSync("public/devdock.zip", zipSync(files));
+writeFileSync("public/devdock-" + manifest.version + ".zip", zipSync(files));
 
 writeFileSync("public/privacy.html", readFileSync("privacy.html"));
