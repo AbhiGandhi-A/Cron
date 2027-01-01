@@ -4,6 +4,8 @@ import { approve } from "./confirmations.js";
 import { redact, json, parse } from "./shared.js";
 import { Send, Sparkles, Copy } from "lucide";
 import { createElement } from "lucide";
+import { marked } from "marked";
+import DOMPurify from "dompurify";
 
 export function chatPanel(c, mode, msg, history) {
   const { el, btn, button, bar, signal, toast } = c;
@@ -45,16 +47,31 @@ export function chatPanel(c, mode, msg, history) {
     box.append(
       bar(el("strong", "", role === "mine" ? "You" : "DevDock"), copy),
     );
-    text.split(/\x60{3}/).forEach((part, i) => {
-      if (!part) return;
-      box.append(
-        el(
-          i % 2 ? "pre" : "div",
-          "chat-text",
-          i % 2 ? part.replace(/^[\w+-]*\n/, "") : part,
-        ),
-      );
-    });
+    if (role === "answer") {
+      const markdown = el("div", "chat-text chat-markdown");
+      markdown.innerHTML = DOMPurify.sanitize(marked.parse(text));
+      markdown.querySelectorAll("table").forEach((table) => {
+        const scroll = el("div", "table-scroll");
+        table.replaceWith(scroll);
+        scroll.append(table);
+      });
+      markdown.querySelectorAll("a[href]").forEach((link) => {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      });
+      box.append(markdown);
+    } else {
+      text.split(/\x60{3}/).forEach((part, i) => {
+        if (!part) return;
+        box.append(
+          el(
+            i % 2 ? "pre" : "div",
+            "chat-text",
+            i % 2 ? part.replace(/^[\w+-]*\n/, "") : part,
+          ),
+        );
+      });
+    }
     thread.append(box);
     thread.scrollTop = thread.scrollHeight;
     return box;
