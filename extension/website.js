@@ -373,16 +373,33 @@ function inbox(c) {
     count();
     await refresh();
   }
+  const guestTab = btn("Guest inbox", () => selectTab(true), "primary"),
+    accountTab = button("My inbox", () => selectTab(false));
+  function selectTab(guest) {
+    guestTab.classList.toggle("primary", guest);
+    guestTab.classList.toggle("outline", !guest);
+    accountTab.classList.toggle("primary", !guest);
+    accountTab.classList.toggle("outline", guest);
+    return open(guest);
+  }
   add(
-    bar(
-      btn("Guest inbox", () => open(true), "primary"),
-      button("My inbox", () => open(false)),
-    ),
+    bar(guestTab, accountTab),
     p(
       "Refreshes every 20 seconds while visible. Optional alerts continue for up to 24 hours.",
     ),
     boxView,
   );
+  void (async () => {
+    try {
+      const session = await api("auth/session");
+      const signedIn = !!session?.user;
+      guestTab.hidden = signedIn;
+      await selectTab(!signedIn);
+    } catch {
+      guestTab.hidden = false;
+      await selectTab(true);
+    }
+  })();
 }
 function hooks(c) {
   const {
