@@ -2,7 +2,7 @@
 export function publicApiUrl(value) {
   if (typeof value !== "string") return value;
   return value.replace(
-    /^https:\/\/cronjobs\.site(?=\/api\/public\/api_[a-f0-9]{32}(?:[/?#]|$))/i,
+    /^https:\/\/(?:cronjobs\.site|cron-job-free\.vercel\.app)(?=\/api\/public\/api_[a-f0-9]{32}(?:[/?#]|$))/i,
     "https://cronjobfree.vercel.app",
   );
 }

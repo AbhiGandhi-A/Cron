@@ -1,6 +1,7 @@
 import type { GenerateApiInput } from "@/lib/ai/validate";
 import { generateAgentId, generateSecret, hashSecret, secretPrefix } from "./helpers";
 import { GeneratedApi, type IGeneratedApi } from "@/lib/models";
+import { getSiteUrl } from "@/lib/site";
 
 export interface BuiltGeneratedApi {
   record: Record<string, unknown>;
@@ -9,7 +10,7 @@ export interface BuiltGeneratedApi {
 
 export function buildGeneratedApiRecord(userId: string, input: GenerateApiInput): BuiltGeneratedApi {
   const agentId = generateAgentId();
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "http://localhost:3000";
+  const baseUrl = getSiteUrl();
 
   let secretHash: string | null = null;
   let prefix: string | null = null;

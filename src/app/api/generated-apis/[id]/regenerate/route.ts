@@ -6,6 +6,7 @@ import connectDb from "@/lib/mongodb";
 import { GeneratedApi } from "@/lib/models";
 import { serializeGeneratedApi } from "@/lib/generated-apis/service";
 import { generateAgentId, generateSecret, hashSecret, secretPrefix } from "@/lib/generated-apis/helpers";
+import { getSiteUrl } from "@/lib/site";
 
 export async function POST(
   _req: Request,
@@ -34,7 +35,7 @@ export async function POST(
     }
 
     const newAgentId = generateAgentId();
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "http://localhost:3000";
+    const baseUrl = getSiteUrl();
     const publicUrl = `${baseUrl.replace(/\/$/g, "")}/api/public/${newAgentId}`;
 
     const update: Record<string, unknown> = {
