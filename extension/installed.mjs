@@ -249,6 +249,14 @@ try {
     await panel.getByText("Example answer").waitFor();
   }
   await sendChat();
+  await panel.locator("textarea").fill("Explain further");
+  const follow = panel.waitForRequest("**/api/ai/chat");
+  await panel.locator("textarea").press("Enter");
+  const followRequest = await follow;
+  assert.match(followRequest.postDataJSON().message, /Example answer/);
+  await panel.locator(".bubble.answer").nth(1).waitFor();
+  await click("New chat");
+  assert.equal(await panel.locator(".bubble").count(), 0);
   await panel.reload();
   await click("AI Assistant");
   await panel.locator("textarea").fill("Second message");
@@ -379,6 +387,11 @@ try {
       document.querySelector("[autocomplete=one-time-code]").value === "123456",
   );
   await home("Website Quality");
+  await click("How to use this tool");
+  await click("SEO");
+  await panel.locator(".guide").filter({ hasText: "canonical URL" }).waitFor();
+  assert.equal(await panel.locator(".result").count(), 0);
+  await click("Done");
   await click("SEO");
   await result(/"title": "QA"/);
   await click("Run accessibility audit");
@@ -397,9 +410,50 @@ try {
   await click("Listen for new errors");
   await panel.locator("#notice").filter({ hasText: "Listening" }).waitFor();
   await page.evaluate(() => console.error("Example failure"));
-  await click("Read errors");
   await panel.getByText("Example failure", { exact: true }).waitFor();
   await click("Stop listening");
+  await home("Live Console");
+  await click("Listen for new errors");
+  await panel.locator(".live-state.running").waitFor();
+  const calls = [];
+  panel.on("request", (r) => {
+    if (r.url().endsWith("/ai/chat")) calls.push(r.postData());
+  });
+  await page.evaluate(() => {
+    console.error("Example failure token=do-not-send");
+    console.error("Example failure token=do-not-send");
+  });
+  await panel.getByText(/×2/).waitFor();
+  assert.equal(calls.length, 0);
+  panel.once("dialog", (d) => d.accept());
+  await click("Enable Groq suggestions");
+  await panel.getByText("Groq · Example answer").waitFor();
+  assert.equal(calls.length, 1);
+  assert(!calls[0].includes("do-not-send"));
+  await page.evaluate(() => console.error("Second live error"));
+  await panel
+    .locator(".ai-note")
+    .filter({ hasText: "Groq · Example answer" })
+    .nth(1)
+    .waitFor({ timeout: 9500 });
+  assert.equal(calls.length, 2);
+  await click("Stop Groq suggestions");
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new ErrorEvent("error", { message: "ReferenceError: missing" }),
+    );
+    Promise.reject(new Error("Rejected example"));
+  });
+  await panel.getByText(/ReferenceError: missing/).waitFor();
+  await panel.getByText(/Rejected example/).waitFor();
+  await click("Stop listening");
+  await click("Clear errors");
+  await page.evaluate(() => console.error("After stop"));
+  await panel.waitForTimeout(700);
+  assert.equal(await panel.locator(".error-card").count(), 0);
+  console.log(
+    "Live updates, grouping, consent, masking, AI suggestions, stop and help passed",
+  );
   await page.close();
   await home("Code & Snippets");
   await panel.getByPlaceholder("Code or notes").fill("test note");

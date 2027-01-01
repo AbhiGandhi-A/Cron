@@ -89,3 +89,13 @@ If the side panel stays open when you change websites, DevDock may need permissi
 ### Remembered confirmations
 
 Choose OK to remember the action in this browser profile across sessions and workspaces. Cancel skips the action without storing approval. AI chat, issue analysis and AI endpoint creation use different approvals. Site-specific tools remember each origin separately. Use Privacy → Reset remembered approvals to start over. Privacy → Remember destructive actions is off by default. Turning it off again removes the saved destructive approvals. Clearing all local data and warnings for potentially exposed API secrets still ask each time. Chrome controls browser permission prompts separately.
+
+### Tool help, chat and Live Console
+
+Open a tool, choose **?**, then choose a button to read its explanation. **Done** or Escape exits help. Expand a section before using help to inspect its nested controls.
+
+In AI Assistant, Enter sends and Shift+Enter adds a line. Up to three recent exchanges fit into the 4,000-character request limit. **New chat** drops active context. **Local conversations** reads saved history. Private workspaces skip automatic history.
+
+Choose **Live Console → Listen for new errors** on a test page, then reproduce the problem. DevDock checks the selected top-level document every half second for console.error, uncaught exceptions, unhandled promise rejections, resource failures and available HTTP error statuses. It cannot read earlier logs, browser-only diagnostics, worker logs or cross-origin frame errors. It retains up to 100 groups in the panel and groups repeats. Close the tool, navigate, press Stop or wait ten minutes to end capture.
+
+Local hints work without signing in. **Enable Groq suggestions** sends masked error text through the website with your account. The latest ten groups and new groups are eligible. At most ten suggestions queue at a time, with six seconds between starts. Masking is best effort. Never turn on automated sharing for a page containing private data. AI output is unverified and never executed. **Stop Groq suggestions** drops pending work. Requests already submitted may finish.

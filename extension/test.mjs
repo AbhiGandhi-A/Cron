@@ -57,8 +57,11 @@ try {
     .getByText("Install the extension to sign in or create an account.")
     .waitFor();
   await page.keyboard.press("Escape");
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 14; i++) {
     await page.locator(".tool").nth(i).click();
+    await click("How to use this tool");
+    await page.locator(".guide").waitFor();
+    await click("Done");
     await click("Back to tools");
   }
   assert.deepEqual(errors, []);

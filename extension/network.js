@@ -1,3 +1,4 @@
+import { consoleControls } from "./live.js";
 import { approve } from "./confirmations.js";
 import { importHar, exportHar, redirectPaths } from "./har.js";
 import { asCurl } from "./tester.js";
@@ -148,70 +149,6 @@ export function network(c) {
     };
     c.signal.addEventListener("abort", stop, { once: true });
   }
-  const consoleList = el("section", "stack");
-  // Keep page diagnostics in the selected document and read them only on request.
-  const channel = "toolbox-" + crypto.randomUUID();
-  let target;
-  async function pageErrors(op) {
-    if (op === "start") target = { tabId: (await tab()).id };
-    if (!target) return [];
-    const [result] = await chrome.scripting.executeScript({
-      world: "MAIN",
-      target,
-      func: (key, op) => {
-        if (op === "read") return window[key]?.rows || [];
-        window[key]?.stop();
-        if (op === "stop") return [];
-        const rows = [];
-        const record = (...args) => {
-          const line = args
-            .map((a) =>
-              typeof a === "string"
-                ? a
-                : a instanceof Error
-                  ? a.message
-                  : "[object]",
-            )
-            .join(" ")
-            .slice(0, 500);
-          rows.push(line);
-          if (rows.length > 40) rows.shift();
-        };
-        const controller = new AbortController();
-        for (const name of ["error", "unhandledrejection"])
-          window.addEventListener(
-            name,
-            (e) => record(e.message || e.reason || "Page error"),
-            { signal: controller.signal },
-          );
-        const orig = console.error,
-          wrapped = function (...args) {
-            record(...args);
-            return Reflect.apply(orig, this, args);
-          };
-        console.error = wrapped;
-        function stop() {
-          controller.abort();
-          if (console.error === wrapped) console.error = orig;
-          delete window[key];
-          clearTimeout(timer);
-        }
-        const timer = setTimeout(stop, 600000);
-        Object.defineProperty(window, key, {
-          configurable: true,
-          value: { rows, stop },
-        });
-        return [];
-      },
-      args: [channel, op],
-    });
-    return Array.isArray(result.result)
-      ? result.result.filter((x) => typeof x === "string").slice(-40)
-      : [];
-  }
-  c.signal.addEventListener("abort", () => {
-    pageErrors("stop").catch(() => {});
-  });
   add(
     button("Load resource timings", async () => {
       stop();
@@ -239,35 +176,7 @@ export function network(c) {
       button("Stop", () => stop()),
     ),
     status,
-    group(
-      "Page errors",
-      button("Listen for new errors", async () => {
-        if (
-          !approve(
-            "page-errors",
-            "Temporarily listen to console.error and page errors on this tab? This ends on navigation or after 10 minutes.",
-            (await tab()).url,
-          )
-        )
-          return;
-        await pageErrors("stop").catch(() => {});
-        await pageErrors("start");
-        c.toast("Listening for error events for 10 minutes");
-      }),
-      button("Stop listening", async () => {
-        await pageErrors("stop");
-        consoleList.replaceChildren();
-      }),
-      button("Read errors", async () => {
-        const errors = await pageErrors("read");
-        consoleList.replaceChildren(p(errors.length + " page errors"));
-        for (const msg of errors)
-          consoleList.append(
-            button(redact(msg), () => go("issues", { message: redact(msg) })),
-          );
-      }),
-      consoleList,
-    ),
+    group("Page errors", consoleControls(c)),
     group(
       "HAR import & export",
       file,

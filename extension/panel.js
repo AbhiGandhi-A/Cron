@@ -1,3 +1,4 @@
+import { installHelp } from "./help.js";
 import {
   resetApprovals,
   toggleChanges,
@@ -24,6 +25,7 @@ import {
   ArrowRightLeft,
   Braces,
   Activity,
+  Terminal,
   Webhook,
   Bug,
   Database,
@@ -66,6 +68,13 @@ const tools = [
     Activity,
     "Network",
     "resources performance xhr fetch waterfall console har errors",
+  ],
+  [
+    "console",
+    "Live Console",
+    Terminal,
+    "Console",
+    "errors javascript exceptions groq logs debug",
   ],
   ["hooks", "Webhooks & Mock APIs", Webhook, "Webhooks", "test urls generator"],
   ["issues", "Issues & Debugging", Bug, "Issues", "errors"],
@@ -127,6 +136,7 @@ const tools = [
   ],
 ];
 const descriptions = {
+  console: "Watch page errors & get Groq suggestions",
   mail: "Disposable inbox, OTP codes & autofill",
   api: "REST, GraphQL, cURL, Postman & OpenAPI",
   network: "Capture requests, timings & HAR export",
@@ -384,12 +394,12 @@ function home() {
   let last, groupCard;
   visible.forEach(([id, name, image], i) => {
     const idx = tools.indexOf(find(id)),
-      group = sections[idx < 5 ? 0 : idx < 9 ? 1 : idx < 12 ? 2 : 3];
+      group = sections[idx < 6 ? 0 : idx < 10 ? 1 : idx < 13 ? 2 : 3];
     if (group !== last) {
       const count = visible.filter(([vid]) => {
         const vidx = tools.indexOf(find(vid));
         return (
-          sections[vidx < 5 ? 0 : vidx < 9 ? 1 : vidx < 12 ? 2 : 3] === group
+          sections[vidx < 6 ? 0 : vidx < 10 ? 1 : vidx < 13 ? 2 : 3] === group
         );
       }).length;
       const heading = el("h2", "section-head", group);
@@ -484,10 +494,14 @@ function go(id, selection = "") {
     updateStar();
     top.append(star);
   }
+  installHelp({ id, main, top, signal: controller.signal, btn, el });
   const view = el("section", "stack");
   main.replaceChildren(el("div", "stack"), view);
   main.firstChild.append(top);
-  if (installed && ["quality", "frontend", "storage", "network"].includes(id)) {
+  if (
+    installed &&
+    ["quality", "frontend", "storage", "network", "console"].includes(id)
+  ) {
     siteAccess = installSiteAccess({
       main,
       el,
@@ -837,6 +851,8 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     go("");
     header.querySelector("input").select();
+  } else if (event.key === "Escape" && main.classList.contains("explaining")) {
+    main.querySelector(".help-toggle").click();
   } else if (event.key === "Escape") {
     query = "";
     go("");

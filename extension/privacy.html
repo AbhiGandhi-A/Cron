@@ -115,7 +115,12 @@
         </li>
         <li>
           AI features send submitted prompts, code or diagnostic context through
-          CronJobs to Groq for processing. Do not include secrets or personal
+          CronJobs to Groq for processing. Follow-up questions can include the
+          last three exchanges from the active thread. Live Console monitors
+          new errors in the selected page for up to ten minutes. If you enable
+          Groq suggestions, recent and new error text is automatically sent
+          through CronJobs to Groq. Masking can miss personal data or secrets.
+          Stop suggestions to prevent further submissions. Do not include secrets or personal
           information in prompts.
         </li>
         <li>

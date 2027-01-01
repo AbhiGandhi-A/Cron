@@ -1672,39 +1672,253 @@ footer .account:hover {
   background: var(--surface);
   box-shadow: var(--shadow-card);
 }
-.site-access strong {color: var(--accent)}
-.site-access button {justify-content: center}
+.site-access strong {
+  color: var(--accent);
+}
+.site-access button {
+  justify-content: center;
+}
 
-.stack .account-error {color: var(--ink); border-left: 3px solid #e5484d; padding-left: 8px}
-.stack input[aria-invalid="true"] {border-color: #e5484d}
+.stack .account-error {
+  color: var(--ink);
+  border-left: 3px solid #e5484d;
+  padding-left: 8px;
+}
+.stack input[aria-invalid="true"] {
+  border-color: #e5484d;
+}
 
 footer .bar > button.account {
   min-width: 0;
   max-width: 46%;
-  transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease),
+    border-color 0.2s var(--ease);
 }
 footer .account span {
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 footer .bar .account.signed-in {
-  color:var(--accent);
-  border-color:var(--accent-border);
-  background:var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
-footer .bar .account.signed-in svg {color:inherit}
+footer .bar .account.signed-in svg {
+  color: inherit;
+}
 .stack .profile-name {
-  display:block;
-  font-size:16px;
-  margin-bottom:3px;
-  overflow-wrap:anywhere;
+  display: block;
+  font-size: 16px;
+  margin-bottom: 3px;
+  overflow-wrap: anywhere;
 }
-@media (prefers-reduced-motion:no-preference) {
-  .account-content > *, .result > pre, details[open] > section, .site-access {
-    animation:viewEnter .2s var(--ease) both;
+@media (prefers-reduced-motion: no-preference) {
+  .account-content > *,
+  .result > pre,
+  details[open] > section,
+  .site-access {
+    animation: viewEnter 0.2s var(--ease) both;
   }
-  .account-content > :nth-child(2){animation-delay:25ms}
-  .account-content > :nth-child(3){animation-delay:50ms}
-  .account-content > :nth-child(4){animation-delay:75ms}
+  .account-content > :nth-child(2) {
+    animation-delay: 25ms;
+  }
+  .account-content > :nth-child(3) {
+    animation-delay: 50ms;
+  }
+  .account-content > :nth-child(4) {
+    animation-delay: 75ms;
+  }
+}
+
+.tool-header .help-toggle {
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 800;
+  flex: none;
+}
+.help-toggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.guide {
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  padding: 13px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.guide strong {
+  color: var(--accent);
+}
+.guide button {
+  justify-self: end;
+}
+.explaining :is(button, summary, a):not(.guide *, .tool-header *) {
+  cursor: help;
+}
+.explaining :is(button, a):not(.guide *, .tool-header *)::after {
+  content: "?" / "";
+  border: 1px solid currentColor;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  font: bold 10px system-ui;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+}
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: clamp(210px, 45dvh, 640px);
+  min-height: 180px;
+  overflow: auto;
+  padding: 5px 3px;
+  scrollbar-width: thin;
+}
+.welcome {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  margin: auto;
+  padding: 20px;
+}
+.welcome svg {
+  color: var(--accent);
+  width: 30px;
+  height: 30px;
+}
+.welcome strong {
+  font-size: 16px;
+}
+.bubble {
+  padding: 10px 12px;
+  max-width: 94%;
+  align-self: flex-start;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 14px 14px 14px 3px;
+  box-shadow: var(--shadow-card);
+}
+.bubble.mine {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  border-radius: 14px 14px 3px 14px;
+}
+.bubble .bar {
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 4px;
+}
+.bubble .bar strong,
+.chat-wait {
+  font-size: 11px;
+  color: var(--accent);
+}
+.bubble .copy-chat {
+  min-height: 22px;
+  padding: 3px;
+}
+.copy-chat svg {
+  width: 14px;
+  height: 14px;
+}
+.chat-text,
+.ai-note {
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.composer {
+  display: grid;
+  gap: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: var(--shadow-card);
+}
+.composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.composer textarea,
+.composer textarea:focus {
+  min-height: 65px;
+  height: 78px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: 0;
+}
+.composer .chat-send {
+  justify-self: end;
+  min-height: 32px;
+}
+.chat-send svg {
+  width: 15px;
+  color: white;
+}
+.live-state {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.live-state.running {
+  color: var(--ok);
+}
+.error-card {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid #ed5267;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.error-card strong {
+  font-size: 12px;
+}
+.error-card pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 160px;
+}
+.ai-note:empty {
+  display: none;
+}
+.ai-note {
+  background: var(--accent-soft);
+  padding: 10px;
+  border-radius: 9px;
+}
+.ai-note button {
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bubble,
+  .error-card,
+  .guide,
+  .ai-note:not(:empty) {
+    animation: viewEnter 0.21s var(--ease);
+  }
+  .chat-wait {
+    animation: thinking 1s ease-in-out alternate infinite;
+  }
+  @keyframes thinking {
+    to {
+      opacity: 0.48;
+    }
+  }
 }

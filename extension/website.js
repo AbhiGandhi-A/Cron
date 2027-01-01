@@ -1,3 +1,4 @@
+import { chatPanel } from "./chat.js";
 import { approve } from "./confirmations.js";
 import { accountFeature, lockedFeature } from "./access.js";
 import { watchButton, watchKey } from "./alerts.js";
@@ -791,19 +792,7 @@ function issues(c) {
   );
 }
 function assistant(c) {
-  const {
-    add,
-    field,
-    select,
-    selection,
-    act,
-    store,
-    load,
-    space,
-    state,
-    button,
-    show,
-  } = c;
+  const { field, select, selection, load } = c;
   const tasks = [
     "Chat",
     "Explain error",
@@ -833,62 +822,7 @@ function assistant(c) {
     (await load("chat")).filter(
       (x) => Date.now() - x.time < 86400000 * Number(localStorage.days || 7),
     );
-  add(
-    mode,
-    msg,
-    c.el(
-      "small",
-      "",
-      "Prompts go through CronJobs to Groq. Keep passwords and private keys out of messages.",
-    ),
-    act("Ask assistant", async () => {
-      const message =
-        (mode.value === "Chat" ? "" : mode.value + ": ") + redact(msg.value);
-      if (!msg.value.trim() || message.length > 4000)
-        throw Error("Use 1 to 4000 characters.");
-      if (
-        !approve(
-          mode.value === "Create API" ? "groq-create" : "groq-chat",
-          (mode.value === "Create API"
-            ? "Create a new API with Groq?"
-            : "Send this and future assistant prompts through CronJobs to Groq?") +
-            "\n\n" +
-            message,
-        )
-      )
-        return;
-      if (mode.value === "Create API")
-        return api("ai/create-api", {
-          description: message,
-          authMode: "private",
-        });
-      const { reply } = await api("ai/chat", { message });
-      if (state.history)
-        await store(
-          "chat",
-          [
-            { message, reply: redact(reply), time: Date.now() },
-            ...(await history()),
-          ].slice(0, 30),
-        );
-      if (mode.selectedIndex === 16) {
-        try {
-          const req = parse(
-            reply.replace(/^\x60{3}(json)?\s*|\s*\x60{3}$/g, ""),
-          );
-          if (req.url)
-            add(
-              button("Edit generated request", () => c.go("api", redact(req))),
-            );
-        } catch {}
-      }
-      return redact(reply);
-    }),
-  );
-  c.addLocal(
-    button("Local conversations", async () => show(await history())),
-    button("Clear conversations", () => store("chat", [])),
-  );
+  chatPanel(c, mode, msg, history);
 }
 export function website(id, c) {
   const { add, button, go, p, installed } = c;
