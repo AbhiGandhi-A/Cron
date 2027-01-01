@@ -1,11 +1,10 @@
+import { renderReply } from "./reply.js";
 import { asksAboutPage, pageReport } from "./page-analysis.js";
 import { api } from "./backend.js";
 import { approve } from "./confirmations.js";
 import { redact, json, parse } from "./shared.js";
 import { Send, Sparkles, Copy } from "lucide";
 import { createElement } from "lucide";
-import { marked } from "marked";
-import DOMPurify from "dompurify";
 
 export function chatPanel(c, mode, msg, history) {
   const { el, btn, button, bar, signal, toast } = c;
@@ -55,33 +54,15 @@ export function chatPanel(c, mode, msg, history) {
     box.append(
       bar(el("strong", "", role === "mine" ? "You" : "DevDock"), copy),
     );
-    if (role === "answer") {
-      const markdown = el("div", "chat-text chat-markdown");
-      markdown.innerHTML = DOMPurify.sanitize(marked.parse(text));
-      markdown.querySelectorAll("table").forEach((table) => {
-        const scroll = el("div", "table-scroll");
-        table.replaceWith(scroll);
-        scroll.append(table);
-      });
-      markdown.querySelectorAll("a[href]").forEach((link) => {
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-      });
-      box.append(markdown);
-    } else {
-      text.split(/\x60{3}/).forEach((part, i) => {
-        if (!part) return;
-        box.append(
-          el(
-            i % 2 ? "pre" : "div",
-            "chat-text",
-            i % 2 ? part.replace(/^[\w+-]*\n/, "") : part,
-          ),
-        );
-      });
-    }
+    if (role === "answer") box.append(renderReply(text));
+    else box.append(el("div", "chat-text", text));
     thread.append(box);
     thread.scrollTop = thread.scrollHeight;
+    if (box.offsetHeight > thread.clientHeight)
+      thread.scrollTop +=
+        box.getBoundingClientRect().top -
+        thread.getBoundingClientRect().top -
+        5;
     return box;
   }
   function setBusy(value) {
@@ -163,11 +144,11 @@ export function chatPanel(c, mode, msg, history) {
         !approve(
           create
             ? "groq-create-" +
-              (authMode === "public"
-                ? "public"
-                : authMode === "bearer"
-                  ? "private"
-                  : "auto")
+                (authMode === "public"
+                  ? "public"
+                  : authMode === "bearer"
+                    ? "private"
+                    : "auto")
             : "groq-thread-v1",
           create
             ? "Create an API using Groq with " +
@@ -204,14 +185,12 @@ export function chatPanel(c, mode, msg, history) {
       try {
         const result = await api(
           create ? "ai/create-api" : "ai/chat",
-          create
-            ? { description: message, authMode }
-            : { message: prompt },
+          create ? { description: message, authMode } : { message: prompt },
         );
         if (signal.aborted) return;
         wait.remove();
         if (create) {
-          bubble("answer", json(result));
+          bubble("answer", "```json\n" + json(result) + "\n```");
           return;
         }
         const reply = redact(result.reply || "No reply received.");
@@ -268,9 +247,15 @@ export function chatPanel(c, mode, msg, history) {
     msg.value = "";
     msg.focus();
   });
-  const recall = button("Local conversations", async () =>
-    c.show(await history()),
-  );
+  const recall = button("Local conversations", async () => {
+    const list = el("div", "stack");
+    for (const turn of await history()) {
+      list.append(c.group(turn.message, renderReply(turn.reply)));
+    }
+    if (!list.childElementCount)
+      list.append(el("p", "", "No saved conversations."));
+    c.show(list);
+  });
   const clear = button("Clear conversations", async () => {
     await c.store("chat", []);
     reset();

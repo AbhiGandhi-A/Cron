@@ -1,3 +1,4 @@
+import { renderReply } from "./reply.js";
 import { tab, redact } from "./shared.js";
 import { api, SignInRequired } from "./backend.js";
 import { approve } from "./confirmations.js";
@@ -222,7 +223,10 @@ export function consoleControls(c) {
       if (version !== generation) return;
       if (data.aiAvailable === false || !data.reply)
         throw Error("Groq is unavailable. Try again later.");
-      rec.note.textContent = "Groq · " + redact(data.reply);
+      rec.note.replaceChildren(
+        el("strong", "", "Groq · "),
+        renderReply(redact(data.reply)),
+      );
       rec.done = true;
       rec.note.removeAttribute("data-waiting");
     } catch (e) {

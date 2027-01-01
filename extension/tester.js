@@ -220,7 +220,80 @@ export function tester(c) {
       masked.headers[key.value] = "[hidden]";
     return masked;
   }
-  function apply(r) {
+  function generatedApisUI(apis) {
+    const root = el("section", "stack generated-api-list");
+    root.append(el("h2", "", "Your Generated APIs"));
+    if (!apis.length) {
+      root.append(p("No generated APIs."));
+    } else {
+      for (const item of apis) {
+        const card = el("article", "generated-api-card");
+        const authMode =
+          item.authMode || item.auth?.mode || item.auth?.authMode || "private";
+        const authLabels = {
+          public: "Public open",
+          bearer: "Bearer token",
+          "api-key": "x-api-key header",
+          private: "Session-cookie private",
+        };
+        const url = item.publicUrl || "";
+        const title = el("strong", "generated-api-name", item.name || "API");
+        const details = el("div", "generated-api-details");
+        details.append(
+          el("small", "", authLabels[authMode] || authMode),
+          el(
+            "small",
+            "",
+            (item.methods || []).join(", ") || "No methods",
+          ),
+          el(
+            "small",
+            "",
+            item.isActive === false ? "Inactive" : "Active",
+          ),
+        );
+        card.append(title, details);
+        if (item.description)
+          card.append(p(item.description));
+        if (url) {
+          const link = el("a", "structured-url", url);
+          link.href = url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          card.append(
+            link,
+            bar(
+              button("Copy URL", async () => {
+                await navigator.clipboard.writeText(url);
+                toast("Copied");
+              }),
+            ),
+          );
+        }
+        root.append(card);
+      }
+    }
+    const raw = el("pre", "raw-json", json(apis));
+    raw.hidden = true;
+    const toggle = button("Show JSON");
+    toggle.onclick = () => {
+      raw.hidden = !raw.hidden;
+      toggle.textContent = raw.hidden ? "Show JSON" : "Hide JSON";
+    };
+    root.append(
+      bar(
+        toggle,
+        button("Copy result", async () => {
+          await navigator.clipboard.writeText(json(apis));
+          toast("Copied");
+        }),
+        button("Download", () => download("result.txt", json(apis))),
+      ),
+      raw,
+    );
+    return root;
+  }
+  async function apply(r) {
     method.value = r.method || "GET";
     if (!method.value) throw Error("Unsupported method");
     if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(r.url)) {
@@ -235,8 +308,16 @@ export function tester(c) {
     credential.value = "";
     name.value = r.name || "";
     collection.value = r.collection || "Default";
+    if (r.listApis) {
+      try {
+        const data = await api("generated-apis");
+        show(generatedApisUI(data.apis || []));
+      } catch (error) {
+        toast(error.message);
+      }
+    }
   }
-  if (selection) apply(selection);
+  if (selection) void apply(selection);
   const history = async () =>
     (await load("requests")).filter(
       (x) => Date.now() - x.time < 86400000 * Number(localStorage.days || 7),
@@ -533,7 +614,12 @@ export function tester(c) {
       const session = await api("auth/session");
       if (signal.aborted || version !== accessVersion) return;
       if (session?.user) {
-        if (generate) await generateRandomApi({ ...c, authMode });
+        if (generate)
+          await generateRandomApi({
+            ...c,
+            authMode,
+            showPrevious: true,
+          });
         return;
       }
       if (!generate && mode.value !== "Website server") return;
@@ -555,18 +641,34 @@ export function tester(c) {
     signal,
   });
   if (installed && !localStorage.localOnly) checkAccess();
-  const randomAuth = select("Random API authentication", ["Public", "Private"]);
+  const randomAuth = select("Random API authentication", [
+    "AI decides",
+    "Public",
+    "Private",
+  ]);
   add(
     ...(installed
       ? [
           bar(
             randomAuth,
+            button("Show generated APIs", async () => {
+              try {
+                const data = await api("generated-apis");
+                show(generatedApisUI(data.apis || []));
+              } catch (error) {
+                toast(error.message);
+              }
+            }),
             button("Generate random API", () =>
               localStorage.localOnly
                 ? remote()
                 : checkAccess(
                     true,
-                    randomAuth.value === "Private" ? "bearer" : "public",
+                    randomAuth.value === "AI decides"
+                      ? null
+                      : randomAuth.value === "Private"
+                        ? "bearer"
+                        : "public",
                   ),
             ),
           ),

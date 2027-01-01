@@ -1339,6 +1339,31 @@ canvas {
   width: 100%;
   margin: 0;
 }
+.generated-api-list {
+  max-width: 100%;
+}
+.generated-api-card {
+  display: grid;
+  gap: 7px;
+  padding: 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.generated-api-card p {
+  margin: 0;
+  color: var(--muted);
+}
+.generated-api-name {
+  font-size: 14px;
+}
+.generated-api-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  color: var(--muted);
+}
 .response-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2031,100 +2056,6 @@ footer .bar .account.signed-in svg {
   overflow-wrap: anywhere;
   line-height: 1.55;
 }
-.chat-markdown {
-  white-space: normal;
-}
-.chat-markdown > :first-child {
-  margin-top: 0;
-}
-.chat-markdown > :last-child {
-  margin-bottom: 0;
-}
-.chat-markdown h1,
-.chat-markdown h2,
-.chat-markdown h3,
-.chat-markdown h4 {
-  line-height: 1.25;
-  margin: 1em 0 0.45em;
-}
-.chat-markdown h1 {
-  font-size: 1.35em;
-}
-.chat-markdown h2 {
-  font-size: 1.22em;
-}
-.chat-markdown h3 {
-  font-size: 1.1em;
-}
-.chat-markdown h4 {
-  font-size: 1em;
-}
-.chat-markdown p,
-.chat-markdown ul,
-.chat-markdown ol,
-.chat-markdown blockquote {
-  margin: 0.65em 0;
-}
-.chat-markdown ul,
-.chat-markdown ol {
-  padding-left: 1.35em;
-}
-.chat-markdown li {
-  margin: 0.25em 0;
-}
-.chat-markdown blockquote {
-  border-left: 3px solid var(--accent-border);
-  padding-left: 10px;
-  color: var(--muted);
-}
-.chat-markdown hr {
-  border: 0;
-  border-top: 1px solid var(--line);
-  margin: 1em 0;
-}
-.chat-markdown code {
-  background: var(--code-bg);
-  border-radius: 4px;
-  padding: 1px 4px;
-  font: 0.92em/1.45 var(--font-mono);
-}
-.chat-markdown pre {
-  max-height: 42vh;
-  margin: 0.65em 0;
-  white-space: pre-wrap;
-}
-.chat-markdown pre code {
-  padding: 0;
-  background: transparent;
-}
-.chat-markdown a {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.chat-markdown .table-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-  margin: 0.75em 0;
-  scrollbar-width: thin;
-}
-.chat-markdown table {
-  border-collapse: collapse;
-  width: 100%;
-  font-size: 12px;
-}
-.chat-markdown th,
-.chat-markdown td {
-  border: 1px solid var(--line);
-  padding: 6px 8px;
-  text-align: left;
-  vertical-align: top;
-  white-space: normal;
-}
-.chat-markdown th {
-  background: var(--well);
-  font-weight: 700;
-}
 .composer {
   display: grid;
   gap: 5px;
@@ -2216,3 +2147,40 @@ footer .bar .account.signed-in svg {
 .site-strip.allowed::before {background:var(--ok)}
 .site-strip button.primary {min-height:28px;font-size:11px;padding:5px 9px}
 .bubble details {margin-top:8px;overflow-wrap:anywhere}
+
+.chat-thread > * {flex-shrink:0}
+.bubble.answer {width:100%;max-width:100%;min-width:0}
+.reply,.stack .reply p,.stack .reply li {
+  white-space:normal;
+  color:var(--ink-secondary);
+  font:inherit;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.stack .reply {font-size:13px;min-width:0}
+.stack .reply :is(p,ol,ul,pre,blockquote,.reply-table) {margin:9px 0}
+.stack .reply :is(h1,h2,h3,h4,h5,h6) {
+  margin:17px 0 7px;color:var(--ink);font-size:14px;
+  line-height:1.35;letter-spacing:-.02em;text-transform:none;font-weight:750;
+}
+.stack .reply :is(h1,h2){font-size:16px}
+.stack .reply > :first-child {margin-top:0}
+.stack .reply > :last-child {margin-bottom:0}
+.stack .reply strong {font-weight:700;color:var(--ink)}
+.reply :is(ul,ol){padding-left:1.45em}
+.reply li+li{margin-top:6px}
+.reply li::marker{color:var(--accent);font-weight:700}
+.reply hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+.reply blockquote {padding:3px 10px;border-left:3px solid var(--accent);background:var(--accent-soft)}
+.stack .reply a {display:inline;padding:0;border:0;background:none;color:var(--accent);text-decoration:underline;font:inherit}
+.reply :not(pre)>code {font:12px var(--font-mono);background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 4px}
+.stack .reply pre {max-height:none;white-space:pre;overflow:auto;max-width:100%}
+.reply-table {overflow:auto;border:1px solid var(--line);border-radius:9px;scrollbar-width:thin}
+.stack .reply table{width:100%;border-collapse:collapse;font:12px/1.5 system-ui}
+.reply table.pair {table-layout:fixed}
+.reply .pair th:first-child {width:37%}
+.reply table:not(.pair) :is(th,td){min-width:90px}
+.reply :is(td,th){border:0;padding:8px;white-space:normal;overflow-wrap:anywhere}
+.reply :is(td,th)+:is(td,th){border-left:1px solid var(--line)}
+.reply td {border-top:1px solid var(--line)}
+.reply th {background:var(--accent-soft);color:var(--ink)}

@@ -5,6 +5,7 @@ export async function generateRandomApi({
   go,
   signal,
   authMode = "public",
+  showPrevious = false,
 }) {
   const privateMode = authMode === "bearer";
   if (
@@ -27,7 +28,7 @@ export async function generateRandomApi({
   );
   const result = await api("generated-apis", {
     name,
-    authMode,
+    ...(authMode ? { authMode } : {}),
     methods: ["GET"],
     source: { type: "static", body: { products } },
   });
@@ -41,5 +42,6 @@ export async function generateRandomApi({
     headers: privateMode
       ? { Authorization: "Bearer " + result.createdSecret }
       : {},
+    listApis: showPrevious,
   });
 }

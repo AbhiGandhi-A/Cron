@@ -16,8 +16,7 @@ try {
   panel.setDefaultTimeout(4000);
   const errors = [];
   panel.on("pageerror", (e) => errors.push(e.message));
-  const legacy =
-    "https://cronjobs.site/api/public/api_" + "a".repeat(32);
+  const legacy = "https://cronjobs.site/api/public/api_" + "a".repeat(32);
   const updated = legacy.replace("cronjobs.site", "cronjobfree.vercel.app");
   const fixtures = {
     "auth/session": {},
@@ -255,6 +254,27 @@ try {
   const followRequest = await follow;
   assert.match(followRequest.postDataJSON().message, /Example answer/);
   await panel.locator(".bubble.answer").nth(1).waitFor();
+  const previousSize = panel.viewportSize();
+  await panel.setViewportSize({ width: 340, height: 720 });
+  fixtures["ai/chat"] = {
+    reply:
+      "**Site:** https://gemini.google.com\n\n| Metric | Result |\n| --- | --- |\n| **HTML** | One `<h1>` |\n\n## Issues\n1. **Audit** timing\n   - Check waterfall\n\n[bad](javascript:alert(1)) ![x](https://example.com/tracker) <script>bad()</script>",
+  };
+  await panel.locator("textarea").fill("Check formatting");
+  await click("Ask assistant");
+  const formatted = panel.locator(".bubble.answer .reply").nth(2);
+  await formatted.locator("table").waitFor();
+  assert.equal(await formatted.locator("td code").textContent(), "<h1>");
+  assert.equal(
+    await formatted.locator("script,img,a[href^='javascript:']").count(),
+    0,
+  );
+  assert.equal(await formatted.locator("ol ul,h2,td strong").count(), 3);
+  assert.ok(
+    await formatted.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  );
+  fixtures["ai/chat"] = { reply: "Example answer" };
+  if (previousSize) await panel.setViewportSize(previousSize);
   await click("New chat");
   assert.equal(await panel.locator(".bubble").count(), 0);
   await panel.reload();
@@ -427,7 +447,7 @@ try {
   assert.equal(calls.length, 0);
   panel.once("dialog", (d) => d.accept());
   await click("Enable Groq suggestions");
-  await panel.getByText("Groq · Example answer").waitFor();
+  await panel.locator(".ai-note .reply").getByText("Example answer").waitFor();
   assert.equal(calls.length, 1);
   assert(!calls[0].includes("do-not-send"));
   await page.evaluate(() => console.error("Second live error"));

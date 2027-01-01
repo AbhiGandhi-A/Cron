@@ -5,7 +5,7 @@ Upload the extension package from `extension/public/devdock.zip` after running `
 | Field | Value |
 | --- | --- |
 | Title from package | DevDock |
-| Version | 0.3.15 |
+| Version | 0.3.28 |
 | Summary from package | Test APIs, format JSON, inspect network requests and check temporary email in a Chrome side panel. |
 | Description | Copy [description.txt](description.txt) |
 | Category | Developer Tools |
@@ -15,9 +15,9 @@ Upload the extension package from `extension/public/devdock.zip` after running `
 | Screenshots in order | [Home](01-home.png), [API Tester](02-api.png), [JSON Studio](03-json.png), [Test Data](04-data.png), [Converters](05-convert.png) |
 | Small promo tile | [440 x 280 PNG](promo-small.png) |
 | Marquee promo tile | [1400 x 560 PNG](promo-marquee.png) |
-| Official URL | Select cronjobs.site if it is verified for your publisher account. Otherwise leave blank. |
-| Homepage URL | https://cronjobs.site/ |
-| Support URL | https://cronjobs.site/contact |
+| Official URL | Select the verified DevDock site if available. Otherwise leave blank. |
+| Homepage URL | https://devdock-extension.vercel.app/ |
+| Support URL | https://github.com/AbhiGandhi-A/Cron/issues |
 | Mature content | No |
 | Item support | On |
 | Visibility | Public if releasing to everyone |
