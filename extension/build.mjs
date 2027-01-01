@@ -15,9 +15,9 @@ const url = new URL(
     config.NEXTAUTH_URL ||
     "https://cronjobs.site",
 );
-// Older deployment environments may still point to the retired website.
-if (url.hostname === "cron-job-free.vercel.app") {
-  url.href = "https://cronjobs.site";
+// The extension uses the requested deployment domain.
+if (url.hostname === "cronjobs.site") {
+  url.href = "https://cronjobfree.vercel.app";
 }
 if (
   url.protocol !== "https:" &&

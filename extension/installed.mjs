@@ -17,8 +17,8 @@ try {
   const errors = [];
   panel.on("pageerror", (e) => errors.push(e.message));
   const legacy =
-    "https://cron-job-free.vercel.app/api/public/api_" + "a".repeat(32);
-  const updated = legacy.replace("cron-job-free.vercel.app", "cronjobs.site");
+    "https://cronjobs.site/api/public/api_" + "a".repeat(32);
+  const updated = legacy.replace("cronjobs.site", "cronjobfree.vercel.app");
   const fixtures = {
     "auth/session": {},
     "auth/csrf": { csrfToken: "fixture-token" },
