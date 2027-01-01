@@ -3,7 +3,7 @@
     {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "cron-job-free.vercel.app" }],
-      "destination": "https://cronjobs.site/:path*",
+      "destination": "https://cronjobfree.vercel.app/:path*",
       "permanent": true
     }
   ]
