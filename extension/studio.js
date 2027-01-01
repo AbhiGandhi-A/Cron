@@ -1,3 +1,4 @@
+import { approve } from "./confirmations.js";
 import { minify as jsMin } from "terser";
 import { minify as cssMin } from "csso";
 import { schema, type, model } from "./models.js";
@@ -22,7 +23,7 @@ import html from "prettier/plugins/html";
 import css from "prettier/plugins/postcss";
 import jsep from "jsep";
 import mime from "mime";
-import { json, parse, pretty, redact, download, run } from "./shared.js";
+import { json, parse, pretty, redact, download, run, tab } from "./shared.js";
 export const difference = (a, b) =>
   diffLines(a, b)
     .map((d) => (d.added ? "+ " : d.removed ? "- " : "  ") + d.value)
@@ -693,7 +694,14 @@ export function studio(id, c) {
           template.value = r.template;
         }),
         act("Fill empty fields", async () => {
-          if (!confirm("Fill empty form fields on this tab?")) return;
+          if (
+            !approve(
+              "profile-fill",
+              "Fill empty form fields on this tab?",
+              (await tab()).url,
+            )
+          )
+            return;
           return run((row) => {
             let count = 0;
             for (const i of document.querySelectorAll(

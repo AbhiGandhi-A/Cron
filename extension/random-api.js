@@ -1,8 +1,10 @@
-﻿import { api } from "./backend.js";
+import { approve } from "./confirmations.js";
+import { api } from "./backend.js";
 
 export async function generateRandomApi({ go, signal }) {
   if (
-    !confirm(
+    !approve(
+      "sample-api",
       "Create a public GET endpoint with five sample products in your account? Anyone with the URL can read it. This opens a fresh request in API Tester.",
     )
   )

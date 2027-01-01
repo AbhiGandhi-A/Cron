@@ -1,4 +1,5 @@
-﻿import { api, sessionAction, allowSessionRetry } from "./backend.js";
+import { approve } from "./confirmations.js";
+import { api, sessionAction, allowSessionRetry } from "./backend.js";
 
 export function account({
   view,
@@ -182,7 +183,12 @@ export function account({
       btn(
         "Sign out",
         async () => {
-          if (!confirm("Sign out of the shared website and extension session?"))
+          if (
+            !approve(
+              "sign-out",
+              "Sign out of the shared website and extension session?",
+            )
+          )
             return;
           await sessionAction("signout");
           if (!signal.aborted) go("account");

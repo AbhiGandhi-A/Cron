@@ -1,3 +1,4 @@
+import { approve } from "./confirmations.js";
 import { run, tab, remote, http, redact } from "./shared.js";
 import { formatHex, formatRgb, parse as color, wcagContrast } from "culori";
 import DOMPurify from "dompurify";
@@ -679,13 +680,16 @@ export function pages(id, c) {
             const t = await tab();
             if (
               !["Keys", "Read"].includes(k) &&
-              !confirm(
+              !approve(
+                "storage:" + area.value + ":" + k,
                 k +
                   " " +
                   area.value +
                   " storage on " +
                   new URL(t.url).origin +
                   "?",
+                t.url,
+                true,
               )
             )
               return;

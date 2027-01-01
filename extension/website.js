@@ -1,3 +1,4 @@
+import { approve } from "./confirmations.js";
 import { accountFeature, lockedFeature } from "./access.js";
 import { watchButton, watchKey } from "./alerts.js";
 import { generateRandomApi } from "./random-api.js";
@@ -18,10 +19,12 @@ import { tab } from "./shared.js";
 
 async function fill(value, otp) {
   if (
-    !confirm(
+    !approve(
+      otp ? "fill-code" : "fill-email",
       "Insert " +
         (otp ? "the verification code" : "the temporary email") +
         " into the active page?",
+      (await tab()).url,
     )
   )
     return;
@@ -146,10 +149,12 @@ function inbox(c) {
           button("Fill registration", async () => {
             const target = await tab();
             if (
-              !confirm(
+              !approve(
+                "fill-registration",
                 "Fill empty name, email and new-password fields at " +
                   new URL(target.url).origin +
                   "? The form will not be submitted.",
+                target.url,
               )
             )
               return;
@@ -261,7 +266,7 @@ function inbox(c) {
             render();
           }),
           button("Delete message", async () => {
-            if (confirm("Delete this message?")) {
+            if (approve("delete-message", "Delete this message?", "", true)) {
               await api(path + "?" + query, undefined, "DELETE");
               detail.replaceChildren();
               await refresh();
@@ -343,7 +348,14 @@ function inbox(c) {
           until: Date.parse(expiresAt),
         })),
         button("Delete inbox", async () => {
-          if (confirm("Delete the active mailbox and its mail?")) {
+          if (
+            approve(
+              "delete-inbox",
+              "Delete the active mailbox and its mail?",
+              "",
+              true,
+            )
+          ) {
             await api(root, undefined, "DELETE");
             await chrome.storage.session.remove(watchKey(root));
             await open(guest);
@@ -476,13 +488,27 @@ function hooks(c) {
           await list(isApi);
         }),
         button("Regenerate", async () => {
-          if (confirm("Invalidate current access and regenerate?")) {
+          if (
+            approve(
+              "rotate-endpoint",
+              "Invalidate current access and regenerate?",
+              "",
+              true,
+            )
+          ) {
             show(await api(path + "/regenerate", {}));
             await list(isApi);
           }
         }),
         button("Delete", async () => {
-          if (confirm("Delete " + item.name + "?")) {
+          if (
+            approve(
+              isApi ? "delete-api" : "delete-hook",
+              "Delete " + item.name + "?",
+              "",
+              true,
+            )
+          ) {
             await api(path, undefined, "DELETE");
             await list(isApi);
           }
@@ -508,7 +534,14 @@ function hooks(c) {
             editor.scrollIntoView();
             update.replaceChildren(
               button("Update " + doc.name, async () => {
-                if (confirm("Apply configuration to " + doc.name + "?")) {
+                if (
+                  approve(
+                    "update-api",
+                    "Apply configuration to " + doc.name + "?",
+                    "",
+                    true,
+                  )
+                ) {
                   show(await api(path, cfg(), "PATCH"));
                   update.replaceChildren();
                   await list(true);
@@ -584,7 +617,9 @@ function hooks(c) {
         )
       )
         return;
-      if (confirm("Create " + mode.value + " API?")) {
+      if (
+        approve("create-api:" + mode.value, "Create " + mode.value + " API?")
+      ) {
         show(await api("generated-apis", cfg()));
         await list(true);
       }
@@ -713,7 +748,12 @@ function issues(c) {
               ? [
                   button("Retry", async () => {
                     if (
-                      confirm("Retry the stored request for " + i.title + "?")
+                      approve(
+                        "retry-issue",
+                        "Retry the stored request for " + i.title + "?",
+                        "",
+                        true,
+                      )
                     )
                       show(redact(await api(path + "/retry", {})));
                   }),
@@ -731,11 +771,16 @@ function issues(c) {
     severity,
     bar(
       act("Create issue", async () => {
-        if (confirm("Save this report to your account?\n" + json(payload())))
+        if (
+          approve(
+            "save-issue",
+            "Save this report to your account?\n" + json(payload()),
+          )
+        )
           return api("ai/issues", payload());
       }),
       act("Analyze error", () => {
-        if (confirm("Send to Groq?\n" + json(payload())))
+        if (approve("groq-analysis", "Send to Groq?\n" + json(payload())))
           return api("ai/analyze", payload());
       }),
     ),
@@ -791,16 +836,22 @@ function assistant(c) {
   add(
     mode,
     msg,
+    c.el(
+      "small",
+      "",
+      "Prompts go through CronJobs to Groq. Keep passwords and private keys out of messages.",
+    ),
     act("Ask assistant", async () => {
       const message =
         (mode.value === "Chat" ? "" : mode.value + ": ") + redact(msg.value);
       if (!msg.value.trim() || message.length > 4000)
         throw Error("Use 1 to 4000 characters.");
       if (
-        !confirm(
+        !approve(
+          mode.value === "Create API" ? "groq-create" : "groq-chat",
           (mode.value === "Create API"
             ? "Create a new API with Groq?"
-            : "Send to Groq?") +
+            : "Send this and future assistant prompts through CronJobs to Groq?") +
             "\n\n" +
             message,
         )

@@ -1,3 +1,4 @@
+import { approve } from "./confirmations.js";
 // Watches are session-only, explicitly enabled and limited to one target of each kind.
 export const watchKey = (kind) => "watch:" + kind;
 export async function checkWatches(browser, origin, now = Date.now()) {
@@ -88,7 +89,8 @@ export function watchButton(c, kind, snapshot) {
     const current = snapshot();
     if (!current?.ids) throw Error("Load the inbox first.");
     if (
-      !confirm(
+      !approve(
+        "alerts:" + kind,
         "Check once per minute for up to 24 hours, including while the panel is closed? Chrome keeps the mailbox credentials and item IDs in session memory.",
       )
     )

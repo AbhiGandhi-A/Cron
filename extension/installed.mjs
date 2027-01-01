@@ -235,9 +235,41 @@ try {
   await click("Back to tools");
   await click("AI Assistant");
   await panel.locator("textarea").fill("Test");
-  panel.once("dialog", (dialog) => dialog.accept());
-  await click("Ask assistant");
-  await panel.getByText("Example answer").waitFor();
+  let prompts = 0;
+  const consent = async (dialog) => {
+    prompts++;
+    if (prompts === 1) await dialog.accept();
+    else await dialog.dismiss();
+  };
+  panel.on("dialog", consent);
+  async function sendChat() {
+    const reply = panel.waitForResponse("**/api/ai/chat");
+    await click("Ask assistant");
+    await reply;
+    await panel.getByText("Example answer").waitFor();
+  }
+  await sendChat();
+  await panel.reload();
+  await click("AI Assistant");
+  await panel.locator("textarea").fill("Second message");
+  await sendChat();
+  assert.equal(prompts, 1);
+  await click("Privacy");
+  await click("Reset remembered approvals");
+  await click("Back to tools");
+  await click("AI Assistant");
+  await panel.locator("textarea").fill("Cancelled");
+  for (const n of [2, 3]) {
+    await click("Ask assistant");
+    await panel.waitForFunction(
+      () => !document.querySelector("main .primary:disabled"),
+    );
+    assert.equal(prompts, n);
+  }
+  panel.off("dialog", consent);
+  console.log(
+    "AI approval retained after reload, reset and cancellation passed",
+  );
   await panel.evaluate(async () =>
     chrome.storage.session.set({
       ["selection" + (await chrome.windows.getCurrent()).id]: {

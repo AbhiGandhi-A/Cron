@@ -1,3 +1,8 @@
+import {
+  resetApprovals,
+  toggleChanges,
+  rememberChanges,
+} from "./confirmations.js";
 import { lockedFeature } from "./access.js";
 import {
   SignInRequired,
@@ -619,6 +624,34 @@ function go(id, selection = "") {
         },
         "outline",
       ),
+      el("h2", "", "Confirmations"),
+      el(
+        "small",
+        "",
+        "Approvals are saved in this browser. Site tools remember each origin separately. Chrome controls its own permission prompts.",
+      ),
+      btn(
+        "Remember destructive actions " + (rememberChanges() ? "on" : "off"),
+        () => {
+          toggleChanges();
+          go("privacy");
+        },
+        "outline",
+      ),
+      el(
+        "small",
+        "",
+        "When enabled, approving a delete, overwrite, retry or key rotation once allows future actions of the same type without asking.",
+      ),
+      btn(
+        "Reset remembered approvals",
+        () => {
+          resetApprovals();
+          go("privacy");
+          toast("Approvals cleared. DevDock will ask again.");
+        },
+        "outline",
+      ),
       el("small", "", "Block page tools on these hosts"),
       excluded,
       el("small", "", "Request and AI history retention in days"),
@@ -684,6 +717,7 @@ function go(id, selection = "") {
         async () => {
           if (confirm("Delete all local workspaces, notes and preferences?")) {
             await clearDB();
+            resetApprovals();
             for (const name of [key, "localOnly", "excluded", "days"])
               localStorage.removeItem(name);
             if (installed) await chrome.storage.session.clear();

@@ -1,3 +1,4 @@
+import { approve } from "./confirmations.js";
 import { lockedFeature } from "./access.js";
 import { generateRandomApi } from "./random-api.js";
 import { importCollection, exportCollection, operations } from "./formats.js";
@@ -95,7 +96,7 @@ export function tester(c) {
   async function load(key) {
     const rows = await c.load(key);
     if (!["requests", "templates", "collection"].includes(key)) return rows;
-    return rows.map(row => ({ ...row, url: publicApiUrl(row.url) }));
+    return rows.map((row) => ({ ...row, url: publicApiUrl(row.url) }));
   }
   const method = select("HTTP method", [
     "GET",
@@ -260,11 +261,19 @@ export function tester(c) {
       json(sanitized) !== json(req)
     ) {
       if (
-        !confirm(
+        !approve(
+          "request:" +
+            mode.value +
+            ":" +
+            req.method +
+            ":" +
+            (json(sanitized) !== json(req)),
           "Review destination and sensitive fields before sending via " +
             mode.value +
             "\n" +
             json(sanitized),
+          u.origin,
+          req.method === "DELETE",
         )
       )
         return;

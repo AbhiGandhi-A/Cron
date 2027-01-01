@@ -1,3 +1,4 @@
+import { approve } from "./confirmations.js";
 import { importHar, exportHar, redirectPaths } from "./har.js";
 import { asCurl } from "./tester.js";
 import { tab, run, redact, download, json } from "./shared.js";
@@ -101,12 +102,14 @@ export function network(c) {
     const t = await tab(),
       origin = new URL(t.url).origin;
     if (
-      !confirm(
+      !approve(
+        content ? "capture-json" : "capture-metadata",
         "Open DevTools on your own application first. Capture " +
           (content ? "JSON samples and " : "") +
           "metadata from " +
           origin +
           " for up to 10 minutes? Review sensitive data before exporting.",
+        origin,
       )
     )
       return;
@@ -240,8 +243,10 @@ export function network(c) {
       "Page errors",
       button("Listen for new errors", async () => {
         if (
-          !confirm(
+          !approve(
+            "page-errors",
             "Temporarily listen to console.error and page errors on this tab? This ends on navigation or after 10 minutes.",
+            (await tab()).url,
           )
         )
           return;
@@ -269,7 +274,8 @@ export function network(c) {
       button("Export HAR", () => download("network.har", exportHar(rows))),
       button("Include sanitized JSON", () => {
         if (
-          confirm(
+          approve(
+            "export-json",
             "Export captured JSON samples? Sensitive data may remain. Review before sharing.",
           )
         )

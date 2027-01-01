@@ -223,3 +223,63 @@ test("HAR metadata excludes cookies and query secrets, optional JSON roundtrips,
     true,
   );
 });
+
+test("approvals stay local to an action and origin and can be revoked", async () => {
+  const { approve, resetApprovals, toggleChanges } =
+    await import("./confirmations.js");
+  const storage = Object.create({
+    setItem(key, value) {
+      this[key] = value;
+    },
+    getItem(key) {
+      return this[key];
+    },
+    removeItem(key) {
+      delete this[key];
+    },
+  });
+  const prompts = [];
+  const originalStorage = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "localStorage",
+  );
+  const originalConfirm = globalThis.confirm;
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: storage,
+  });
+  globalThis.confirm = (text) => {
+    prompts.push(text);
+    return true;
+  };
+  try {
+    const site = "https://example.com";
+    approve("fill", "input", site + "/private?secret=123");
+    approve("fill", "input", site + "/other");
+    assert.equal(prompts.length, 1);
+    assert(!JSON.stringify(storage).includes("private"));
+    approve("fill", "input", "https://other.example.com");
+    approve("capture", "input", site);
+    assert.equal(prompts.length, 3);
+    const remove = () => approve("delete", "Delete?", site, true);
+    remove();
+    remove();
+    assert.equal(prompts.length, 5);
+    toggleChanges();
+    remove();
+    remove();
+    assert.equal(prompts.length, 6);
+    toggleChanges();
+    remove();
+    approve("fill", "input", site);
+    assert.equal(prompts.length, 7);
+    resetApprovals();
+    assert.deepEqual(Object.keys(storage), []);
+  } finally {
+    if (originalStorage)
+      Object.defineProperty(globalThis, "localStorage", originalStorage);
+    else delete globalThis.localStorage;
+    if (originalConfirm) globalThis.confirm = originalConfirm;
+    else delete globalThis.confirm;
+  }
+});

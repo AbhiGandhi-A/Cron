@@ -1,3 +1,4 @@
+import { approve } from "./confirmations.js";
 import { db, redact, json, remote, http, download } from "./shared.js";
 export function cloudControls({
   view,
@@ -100,12 +101,15 @@ export function cloudControls({
       throw Error("Possible secrets masked. Review and try again.");
     }
     if (
-      !confirm(
+      !approve(
+        remove ? "revoke" : file.files.length ? "share-file" : "share-text",
         (remove ? "Revoke link at " : "Send to ") +
           url +
           (remove
             ? ""
             : "? Anyone with the link can download this. Files are not redacted."),
+        url,
+        remove,
       )
     )
       return;
@@ -239,8 +243,11 @@ export function cloudControls({
       )
         throw Error("Invalid workspace records");
       if (
-        !confirm(
+        !approve(
+          "restore-backup",
           "Replace saved workspace data with this backup? Request history and AI conversations stay on this device.",
+          "",
+          true,
         )
       )
         return;
