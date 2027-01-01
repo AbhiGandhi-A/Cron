@@ -520,7 +520,7 @@ export function tester(c) {
   const access = el("div", "stack");
   access.hidden = true;
   let accessVersion = 0;
-  async function checkAccess(generate = false) {
+  async function checkAccess(generate = false, authMode = "public") {
     const version = ++accessVersion;
     access.hidden = true;
     if (
@@ -533,7 +533,7 @@ export function tester(c) {
       const session = await api("auth/session");
       if (signal.aborted || version !== accessVersion) return;
       if (session?.user) {
-        if (generate) await generateRandomApi(c);
+        if (generate) await generateRandomApi({ ...c, authMode });
         return;
       }
       if (!generate && mode.value !== "Website server") return;
@@ -555,11 +555,20 @@ export function tester(c) {
     signal,
   });
   if (installed && !localStorage.localOnly) checkAccess();
+  const randomAuth = select("Random API authentication", ["Public", "Private"]);
   add(
     ...(installed
       ? [
-          button("Generate random API", () =>
-            localStorage.localOnly ? remote() : checkAccess(true),
+          bar(
+            randomAuth,
+            button("Generate random API", () =>
+              localStorage.localOnly
+                ? remote()
+                : checkAccess(
+                    true,
+                    randomAuth.value === "Private" ? "bearer" : "public",
+                  ),
+            ),
           ),
         ]
       : []),

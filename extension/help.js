@@ -148,7 +148,7 @@ const tips = {
   "Send request":
     "Send the selected method, URL, headers and body. Inspect status, time and response below.",
   "Generate random API":
-    "Create a real public endpoint with five sample products and load its URL into the tester.",
+    "Create a real public or private bearer-key endpoint with five sample products and load it into the tester.",
   "GraphQL template":
     "Prefill the method and body for a GraphQL query. Enter the endpoint before sending.",
   "Check response":

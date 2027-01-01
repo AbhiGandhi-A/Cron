@@ -1,11 +1,18 @@
 import { approve } from "./confirmations.js";
 import { api } from "./backend.js";
 
-export async function generateRandomApi({ go, signal }) {
+export async function generateRandomApi({
+  go,
+  signal,
+  authMode = "public",
+}) {
+  const privateMode = authMode === "bearer";
   if (
     !approve(
-      "sample-api",
-      "Create a public GET endpoint with five sample products in your account? Anyone with the URL can read it. This opens a fresh request in API Tester.",
+      "sample-api-" + (privateMode ? "private" : "public"),
+      privateMode
+        ? "Create a private bearer-key GET endpoint with five sample products in your account? The generated secret is placed in the Authorization header. This opens a fresh request in API Tester."
+        : "Create a public GET endpoint with five sample products in your account? Anyone with the URL can read it. This opens a fresh request in API Tester.",
     )
   )
     return;
@@ -20,12 +27,19 @@ export async function generateRandomApi({ go, signal }) {
   );
   const result = await api("generated-apis", {
     name,
-    authMode: "public",
+    authMode,
     methods: ["GET"],
     source: { type: "static", body: { products } },
   });
   if (signal.aborted) return;
   const url = result.api?.publicUrl;
   if (!url) throw Error("Check List APIs for the generated URL.");
-  go("api", { name, url, method: "GET" });
+  go("api", {
+    name,
+    url,
+    method: "GET",
+    headers: privateMode
+      ? { Authorization: "Bearer " + result.createdSecret }
+      : {},
+  });
 }
