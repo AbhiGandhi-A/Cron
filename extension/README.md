@@ -81,3 +81,7 @@ In Chrome 141 or later, open the extension from its toolbar icon on a regular we
 The installed extension keeps the current tool and eligible text fields in Chrome session storage until reopened or the tab closes. Files, password fields and detected secrets are skipped. Detection is best effort. Do not rely on this for saving work.
 
 Keep extension settings in the ignored `.env.local` using `.env.example` as a template. Set the same server variables in Vercel for optional Blob sharing. Rebuild and reload the unpacked extension after changing the website origin.
+
+### Grant access to a page
+
+If the side panel stays open when you change websites, DevDock may need permission again. On Chrome 133 or newer, select **Grant site access** and approve the request from Chrome's Extensions menu. This gives ongoing access to that website. For temporary access, right-click a blank area on the website and choose **Allow DevDock on this tab**. Check the DevDock submenu if Chrome groups its commands. Return to the panel, click **Check access** if the prompt remains, and run the tool again. Chrome internal pages and the Chrome Web Store are restricted. Domains excluded in DevDock Privacy remain blocked.

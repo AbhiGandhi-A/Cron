@@ -1,3 +1,11 @@
+import { lockedFeature } from "./access.js";
+import {
+  SignInRequired,
+  api,
+  observeUser,
+  resetSession,
+  allowSessionRetry,
+} from "./backend.js";
 import { account } from "./account.js";
 import { minimize, restore } from "./minimize.js";
 import {
@@ -26,9 +34,10 @@ import {
   Clock,
   Download,
 } from "lucide";
-import { clearDB, prune, db } from "./shared.js";
+import { installSiteAccess } from "./site-access.js";
+import { SiteAccessRequired, clearDB, prune, db } from "./shared.js";
 import { cloudControls } from "./cloud.js";
-let controller;
+let controller, siteAccess;
 import { renderTool } from "./tools.js";
 
 const tools = [
@@ -190,7 +199,23 @@ function btn(label, action, cls = "", image) {
     try {
       await action();
     } catch (e) {
-      toast(e.message || "This operation could not be completed.");
+      if (e instanceof SiteAccessRequired && b.isConnected) {
+        siteAccess ??= installSiteAccess({
+          main,
+          el,
+          btn,
+          signal: controller.signal,
+          toast,
+        });
+        await siteAccess(true);
+      } else if (e instanceof SignInRequired && b.isConnected) {
+        if (!main.querySelector(".signin-required")) {
+          const prompt = lockedFeature({ el, btn, go }, "Sign in required");
+          prompt.classList.add("signin-required");
+          main.prepend(prompt);
+        }
+        main.scrollTop = 0;
+      } else toast(e.message || "This operation could not be completed.");
     } finally {
       b.disabled = false;
     }
@@ -255,19 +280,68 @@ function renderHeader() {
 function theme() {
   document.documentElement.classList.toggle("dark", state.dark);
 }
+let profile;
+function updateAccountLabel() {
+  const button = footer.querySelector(".account");
+  if (!button) return;
+  const label = button.querySelector("span");
+  const display = profile?.name?.trim() || profile?.email;
+  const text = localStorage.localOnly
+    ? "Local only"
+    : display ||
+      (profile === null || !installed ? "Account / Sign in" : "Account");
+  const animate = !!label.textContent;
+  if (label.textContent !== text) {
+    label.textContent = text;
+    button.classList.toggle("signed-in", !!display && !localStorage.localOnly);
+    button.title = text;
+    if (
+      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      animate &&
+      button.isConnected &&
+      document.hasFocus()
+    )
+      label.animate(
+        [
+          { opacity: 0, transform: "translateY(3px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 180, easing: "ease-out" },
+      );
+  }
+}
+observeUser((user) => {
+  profile = user;
+  updateAccountLabel();
+});
+async function syncAccount() {
+  if (!installed || localStorage.localOnly) return;
+  const previous = profile;
+  try {
+    await api("auth/session");
+    if (previous === undefined || localStorage.localOnly) return;
+    const changed =
+      (previous?.id || previous?.email) !== (profile?.id || profile?.email);
+    if (changed && page === "api") {
+      main.querySelector(".signin-required")?.remove();
+      main.dispatchEvent(new Event("session-change"));
+    } else if (
+      (changed && ["hooks", "issues", "ai", "mail"].includes(page)) ||
+      (page === "account" && (changed || previous?.name !== profile?.name))
+    )
+      go(page);
+  } catch {
+    // An unreachable server cannot confirm whether a session has ended.
+  }
+}
 function renderFooter() {
   const selector = btn("", () => go("workspace"), "outline", Layers);
   selector.append(
     el("span", "", (space().private ? "Private · " : "") + space().name),
     icon(ChevronDown),
   );
-  const account = btn(
-    "Account / Sign in",
-    () => go("account"),
-    "row",
-    UserRound,
-  );
-  account.className = "account";
+  const account = btn("", () => go("account"), "account", UserRound);
+  account.append(el("span"));
   footer.replaceChildren(
     bar(
       selector,
@@ -275,6 +349,7 @@ function renderFooter() {
       account,
     ),
   );
+  updateAccountLabel();
 }
 function home() {
   main.replaceChildren();
@@ -295,7 +370,9 @@ function home() {
     }
     const heading = el("h2", "favorites", "Favorites");
     heading.prepend(icon(Star));
-    heading.append(el("span", "section-count", String(space().favorites.length)));
+    heading.append(
+      el("span", "section-count", String(space().favorites.length)),
+    );
     main.append(heading, grid);
   }
   const sections = ["Development", "Utilities", "Website tools", "Assistant"];
@@ -306,7 +383,9 @@ function home() {
     if (group !== last) {
       const count = visible.filter(([vid]) => {
         const vidx = tools.indexOf(find(vid));
-        return sections[vidx < 5 ? 0 : vidx < 9 ? 1 : vidx < 12 ? 2 : 3] === group;
+        return (
+          sections[vidx < 5 ? 0 : vidx < 9 ? 1 : vidx < 12 ? 2 : 3] === group
+        );
       }).length;
       const heading = el("h2", "section-head", group);
       heading.append(el("span", "section-count", String(count)));
@@ -314,7 +393,11 @@ function home() {
       main.append(heading, groupCard);
     }
     last = group;
-    const row = btn("", () => go(id), "row tool" + (i === cursor ? " selected" : ""));
+    const row = btn(
+      "",
+      () => go(id),
+      "row tool" + (i === cursor ? " selected" : ""),
+    );
     row.setAttribute("aria-label", name);
     const meta = el("span", "tool-meta");
     meta.append(el("span", "tool-name", name));
@@ -348,6 +431,7 @@ function go(id, selection = "") {
   if (id && !find(id) && !Object.hasOwn(titles, id)) return;
   controller?.abort();
   controller = new AbortController();
+  siteAccess = null;
   if (page === "" && id) query = "";
   page = id;
   cursor = 0;
@@ -398,6 +482,16 @@ function go(id, selection = "") {
   const view = el("section", "stack");
   main.replaceChildren(el("div", "stack"), view);
   main.firstChild.append(top);
+  if (installed && ["quality", "frontend", "storage", "network"].includes(id)) {
+    siteAccess = installSiteAccess({
+      main,
+      el,
+      btn,
+      signal: controller.signal,
+      toast,
+    });
+    siteAccess();
+  }
   if (tool) {
     renderTool(id, {
       view,
@@ -415,7 +509,16 @@ function go(id, selection = "") {
       go,
     });
   } else if (id === "account") {
-    account({ view, el, input, btn, go, installed, signal: controller.signal });
+    account({
+      view,
+      el,
+      input,
+      btn,
+      go,
+      installed,
+      register: selection === "register",
+      signal: controller.signal,
+    });
   } else if (id === "workspace") {
     for (const [index, s] of state.spaces.entries()) {
       view.append(
@@ -488,13 +591,21 @@ function go(id, selection = "") {
     days.type = "number";
     days.min = 1;
     days.max = 365;
+    const policy = el("a", "outline", "DevDock privacy policy");
+    policy.href = "https://devdock-extension.vercel.app/privacy.html";
+    policy.target = "_blank";
+    policy.rel = "noopener noreferrer";
+    view.append(policy);
     view.append(
       btn(
         "Local-only mode " + (localStorage.localOnly ? "on" : "off"),
         async () => {
-          if (localStorage.localOnly) localStorage.removeItem("localOnly");
-          else {
+          if (localStorage.localOnly) {
+            localStorage.removeItem("localOnly");
+            syncAccount();
+          } else {
             localStorage.localOnly = "yes";
+            resetSession();
             if (installed) {
               await chrome.storage.session.remove([
                 "watch:guest-mail",
@@ -712,6 +823,19 @@ document.addEventListener("keydown", (event) => {
 theme();
 go("");
 if (installed) {
+  syncAccount();
+  let focusTimer;
+  function scheduleSync() {
+    clearTimeout(focusTimer);
+    focusTimer = setTimeout(() => {
+      if (!document.hidden) syncAccount();
+    }, 350);
+  }
+  window.addEventListener("focus", scheduleSync);
+  window.addEventListener("online", () => {
+    allowSessionRetry();
+    scheduleSync();
+  });
   window.addEventListener("pagehide", () => controller?.abort());
   chrome.windows.getCurrent().then(async (win) => {
     await restore(

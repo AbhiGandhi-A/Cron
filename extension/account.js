@@ -1,6 +1,15 @@
-﻿import { api, sessionAction } from "./backend.js";
+﻿import { api, sessionAction, allowSessionRetry } from "./backend.js";
 
-export function account({ view, el, input, btn, go, installed, signal }) {
+export function account({
+  view,
+  el,
+  input,
+  btn,
+  go,
+  installed,
+  signal,
+  register = false,
+}) {
   if (!installed || localStorage.localOnly) {
     view.append(
       el(
@@ -15,35 +24,85 @@ export function account({ view, el, input, btn, go, installed, signal }) {
   }
   const status = el("p", "", "Checking session…");
   status.setAttribute("role", "status");
-  const content = el("div", "stack");
+  const content = el("div", "stack account-content");
   view.append(
     status,
     content,
-    btn("Refresh session", () => go("account"), "outline"),
+    btn(
+      "Refresh session",
+      () => {
+        allowSessionRetry();
+        go("account", register ? "register" : "");
+      },
+      "outline",
+    ),
   );
 
-  function form(register = false) {
+  function form(register = false, address = "") {
     const name = input("Full name"),
       email = input("Email"),
       password = input("Password");
     email.type = "email";
+    email.value = address;
+    name.autocomplete = "name";
+    const issue = el("p", "account-error");
+    issue.setAttribute("role", "alert");
+    issue.hidden = true;
+    function invalid(field, message) {
+      field.setAttribute("aria-invalid", "true");
+      issue.textContent = message;
+      issue.hidden = false;
+      field.focus();
+    }
     email.autocomplete = "username";
     password.type = "password";
     password.autocomplete = register ? "new-password" : "current-password";
     const submit = btn(
       register ? "Create account" : "Sign in",
       async () => {
-        if (!email.value || !email.checkValidity() || !password.value)
-          throw Error("Enter a valid email and password.");
-        const address = email.value.trim();
+        issue.hidden = true;
+        for (const field of [name, email, password])
+          field.removeAttribute("aria-invalid");
+        const fullName = name.value.trim();
+        const address = email.value.trim().toLowerCase();
         const secret = password.value;
+        if (
+          register &&
+          (!fullName ||
+            fullName.length > 100 ||
+            /[\u0000-\u001F\u007F]/u.test(fullName))
+        )
+          return invalid(
+            name,
+            "Enter a name between 1 and 100 characters without control characters.",
+          );
+        if (
+          address.length > 255 ||
+          !/^(?!\.)(?!.*\.\.)[a-z0-9_'+.\-]*[a-z0-9_+\-]@(?:[a-z0-9][a-z0-9\-]*\.)+[a-z]{2,}$/i.test(
+            address,
+          )
+        )
+          return invalid(
+            email,
+            "Enter a valid email address, such as name@example.com.",
+          );
+        if (register && (secret.length < 12 || secret.length > 128))
+          return invalid(
+            password,
+            "Use 12 to 128 characters for your password.",
+          );
+        if (!secret || secret.length > 128)
+          return invalid(
+            password,
+            "Enter your password (up to 128 characters).",
+          );
         password.value = "";
         toggle.disabled = true;
         let created = false;
         try {
           if (register) {
             await api("auth/register", {
-              name: name.value.trim(),
+              name: fullName,
               email: address,
               password: secret,
             });
@@ -54,12 +113,21 @@ export function account({ view, el, input, btn, go, installed, signal }) {
             email: address,
             password: secret,
           });
-          if (!signal.aborted) await refresh(true);
+          await refresh(true, address);
         } catch (error) {
-          if (created) form();
-          status.textContent = created
-            ? "Account created. Sign in to continue."
-            : error.message;
+          if (signal.aborted) return;
+          if (
+            created ||
+            (register && /email already registered/i.test(error.message))
+          ) {
+            form(false, address);
+            status.textContent = created
+              ? "Account created. Sign in to continue."
+              : "This email is already registered. Sign in with your existing password.";
+          } else {
+            issue.textContent = error.message;
+            issue.hidden = false;
+          }
         } finally {
           toggle.disabled = false;
         }
@@ -72,7 +140,7 @@ export function account({ view, el, input, btn, go, installed, signal }) {
         status.textContent = register
           ? "Sign in"
           : "Use at least 12 characters for your password.";
-        form(!register);
+        form(!register, email.value.trim());
       },
       "outline",
     );
@@ -83,22 +151,30 @@ export function account({ view, el, input, btn, go, installed, signal }) {
       ...(register ? [name] : []),
       email,
       password,
+      ...(register
+        ? [el("small", "", "Password must be 12 to 128 characters.")]
+        : []),
+      issue,
       submit,
       toggle,
     );
   }
-  async function refresh(afterLogin = false) {
+  async function refresh(afterLogin = false, address = "") {
     const session = await api("auth/session");
     if (signal.aborted) return;
     if (!session.user) {
       status.textContent = afterLogin
         ? "Session unavailable. Check Chrome cookie and site access settings."
-        : "Guest mode";
-      form();
+        : register
+          ? "Create your DevDock account"
+          : "Guest mode";
+      form(!afterLogin && register, address);
       return;
     }
-    status.textContent =
-      "Signed in as " + (session.user.email || session.user.name);
+    const { name, email } = session.user;
+    status.replaceChildren();
+    if (name?.trim()) status.append(el("strong", "profile-name", name.trim()));
+    status.append(el("span", "", "Signed in as " + (email || name)));
     content.replaceChildren(
       btn("API Tester", () => go("api"), "outline"),
       btn("Webhooks & Mock APIs", () => go("hooks"), "outline"),

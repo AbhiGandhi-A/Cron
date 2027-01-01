@@ -48,24 +48,26 @@
   --ok: #10b981;
 
   /* Shadows */
-  --shadow-panel: 0 20px 50px -12px rgba(15, 23, 42, 0.16),
-    0 0 0 1px rgba(15, 23, 42, 0.05);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04),
-    0 1px 1px rgba(15, 23, 42, 0.02);
-  --shadow-card-hover: 0 6px 16px -6px rgba(79, 70, 229, 0.16),
-    0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-panel:
+    0 20px 50px -12px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  --shadow-card:
+    0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.02);
+  --shadow-card-hover:
+    0 6px 16px -6px rgba(79, 70, 229, 0.16), 0 2px 4px rgba(15, 23, 42, 0.04);
   --shadow-btn: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-primary: 0 1px 2px rgba(49, 46, 129, 0.25),
-    0 4px 12px -2px rgba(79, 70, 229, 0.34),
+  --shadow-primary:
+    0 1px 2px rgba(49, 46, 129, 0.25), 0 4px 12px -2px rgba(79, 70, 229, 0.34),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --shadow-toast: 0 14px 30px -8px rgba(15, 23, 42, 0.38),
-    0 2px 6px rgba(15, 23, 42, 0.12);
+  --shadow-toast:
+    0 14px 30px -8px rgba(15, 23, 42, 0.38), 0 2px 6px rgba(15, 23, 42, 0.12);
 
   /* Fonts */
-  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+  --font-sans:
+    Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "SFMono-Regular",
-    Menlo, Monaco, Consolas, monospace;
+  --font-mono:
+    ui-monospace, "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Menlo,
+    Monaco, Consolas, monospace;
 
   /* Layout */
   --pad: 14px;
@@ -142,18 +144,18 @@
   --ok: #34d399;
 
   /* Shadows */
-  --shadow-panel: 0 24px 60px -12px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(148, 163, 184, 0.08);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.025);
-  --shadow-card-hover: 0 8px 22px -8px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(129, 140, 248, 0.28);
+  --shadow-panel:
+    0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(148, 163, 184, 0.08);
+  --shadow-card:
+    0 1px 2px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  --shadow-card-hover:
+    0 8px 22px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.28);
   --shadow-btn: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-primary: 0 1px 2px rgba(0, 0, 0, 0.4),
-    0 4px 14px -2px rgba(99, 102, 241, 0.42),
+  --shadow-primary:
+    0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px -2px rgba(99, 102, 241, 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --shadow-toast: 0 16px 36px -8px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(148, 163, 184, 0.16);
+  --shadow-toast:
+    0 16px 36px -8px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.16);
 
   /* Tool icon palette — dark */
   --c-mail-bg: rgba(99, 102, 241, 0.16);
@@ -191,11 +193,8 @@
 /* Base */
 body {
   margin: 0;
-  background: radial-gradient(
-      900px 520px at 85% 0%,
-      var(--canvas-glow),
-      transparent 65%
-    ),
+  background:
+    radial-gradient(900px 520px at 85% 0%, var(--canvas-glow), transparent 65%),
     var(--canvas);
   color: var(--ink);
   font: 13.5px/1.45 var(--font-sans);
@@ -214,7 +213,9 @@ body {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  transition: background 0.22s var(--ease), color 0.22s var(--ease);
+  transition:
+    background 0.22s var(--ease),
+    color 0.22s var(--ease);
 }
 
 @media (min-width: 500px) {
@@ -316,8 +317,11 @@ a {
   cursor: pointer;
   text-align: left;
   text-decoration: none;
-  transition: background 0.16s var(--ease), transform 0.14s var(--ease),
-    color 0.16s var(--ease), border-color 0.16s var(--ease),
+  transition:
+    background 0.16s var(--ease),
+    transform 0.14s var(--ease),
+    color 0.16s var(--ease),
+    border-color 0.16s var(--ease),
     box-shadow 0.18s var(--ease);
 }
 
@@ -382,7 +386,8 @@ header .brand {
   color: #fff;
   border-radius: 9px;
   padding: 6px;
-  box-shadow: 0 2px 8px -1px rgba(79, 70, 229, 0.42),
+  box-shadow:
+    0 2px 8px -1px rgba(79, 70, 229, 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
   flex: none;
 }
@@ -483,7 +488,9 @@ header .bar > button:not(.brand):not(.switch):hover {
   border: 1px solid var(--line);
   box-shadow: var(--shadow-card);
   color: var(--muted-soft);
-  transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+  transition:
+    border-color 0.18s var(--ease),
+    box-shadow 0.18s var(--ease);
 }
 
 .search:hover {
@@ -785,7 +792,9 @@ main > .section-head:first-child {
   width: 14px;
   height: 14px;
   color: var(--muted-soft);
-  transition: transform 0.16s var(--ease), color 0.16s var(--ease);
+  transition:
+    transform 0.16s var(--ease),
+    color 0.16s var(--ease);
 }
 
 .row:hover > svg:last-child {
@@ -1013,7 +1022,9 @@ textarea {
   color: var(--ink);
   font-size: 13px;
   box-shadow: var(--shadow-card);
-  transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease),
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease),
     background 0.16s var(--ease);
 }
 
@@ -1159,7 +1170,9 @@ summary {
   justify-content: space-between;
   gap: 8px;
   overflow-wrap: anywhere;
-  transition: background 0.16s var(--ease), color 0.16s var(--ease);
+  transition:
+    background 0.16s var(--ease),
+    color 0.16s var(--ease);
   user-select: none;
 }
 
@@ -1175,7 +1188,9 @@ summary::after {
   border-right: 1.75px solid var(--muted-soft);
   border-bottom: 1.75px solid var(--muted-soft);
   transform: rotate(-45deg);
-  transition: transform 0.2s var(--ease), border-color 0.16s var(--ease);
+  transition:
+    transform 0.2s var(--ease),
+    border-color 0.16s var(--ease);
   margin-right: 2px;
 }
 
@@ -1549,4 +1564,147 @@ footer .account:hover {
     transition: none !important;
     animation: none !important;
   }
+}
+
+.locked-feature {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 268px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    var(--accent-soft),
+    var(--bg)
+  );
+  padding: 16px;
+}
+.locked-preview {
+  position: absolute;
+  inset: 14px;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.57;
+  filter: blur(3px);
+  align-content: start;
+  z-index: -1;
+}
+.preview-line {
+  height: 48px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background:
+    linear-gradient(var(--accent-border), var(--accent-border)) 12px 50% / 42%
+      7px no-repeat,
+    var(--surface);
+}
+.preview-line:nth-child(even) {
+  background-size:
+    75% 7px,
+    auto;
+}
+.access-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 292px);
+  padding: 20px 14px;
+  text-align: center;
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--accent-border);
+  box-shadow: 0 10px 28px var(--accent-ring);
+}
+.access-card strong {
+  font-size: 16px;
+}
+.access-card p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
+  color: var(--muted);
+}
+.access-lock {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--accent-grad);
+  box-shadow: 0 5px 14px var(--accent-ring);
+}
+.access-lock svg {
+  color: white;
+  width: 22px;
+  height: 22px;
+}
+.access-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+.access-actions button {
+  justify-content: center;
+  padding: 9px 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .access-card {
+    animation: unlock-card 0.25s ease-out;
+  }
+  @keyframes unlock-card {
+    from {
+      opacity: 0;
+      transform: translateY(7px) scale(0.98);
+    }
+  }
+}
+
+.site-access {
+  padding: 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.site-access strong {color: var(--accent)}
+.site-access button {justify-content: center}
+
+.stack .account-error {color: var(--ink); border-left: 3px solid #e5484d; padding-left: 8px}
+.stack input[aria-invalid="true"] {border-color: #e5484d}
+
+footer .bar > button.account {
+  min-width: 0;
+  max-width: 46%;
+  transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
+}
+footer .account span {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+footer .bar .account.signed-in {
+  color:var(--accent);
+  border-color:var(--accent-border);
+  background:var(--accent-soft);
+}
+footer .bar .account.signed-in svg {color:inherit}
+.stack .profile-name {
+  display:block;
+  font-size:16px;
+  margin-bottom:3px;
+  overflow-wrap:anywhere;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .account-content > *, .result > pre, details[open] > section, .site-access {
+    animation:viewEnter .2s var(--ease) both;
+  }
+  .account-content > :nth-child(2){animation-delay:25ms}
+  .account-content > :nth-child(3){animation-delay:50ms}
+  .account-content > :nth-child(4){animation-delay:75ms}
 }

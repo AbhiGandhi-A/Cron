@@ -86,6 +86,22 @@ try {
   const result = async (match) =>
     panel.locator(".result").filter({ hasText: match }).waitFor();
   await panel.waitForTimeout(500);
+  // The fixture permission covers 127.0.0.1 only. Simulate a tab change
+  // to a different website while keeping the same panel instance open.
+  await page.goto(origin.replace("127.0.0.1", "localhost"));
+  await click("Website Quality");
+  await click("SEO");
+  await panel.getByText("Grant site access", { exact: true }).waitFor();
+  await click("Grant site access");
+  await panel.getByText(/Approve DevDock in Chrome/).waitFor();
+  await page.goto(origin);
+  await panel.locator(".site-access").waitFor({ state: "detached" });
+  await click("SEO");
+  await result(/Fixture/);
+  console.log(
+    "Unpermitted tab, native access request and authorized SEO passed",
+  );
+  await click("Back to tools");
   await click("JSON Studio");
   await panel.getByPlaceholder("Paste JSON").fill('{"draft":1}');
   await page.bringToFront();

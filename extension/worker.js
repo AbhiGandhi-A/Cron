@@ -1,5 +1,11 @@
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({
+    id: "grant-tab",
+    title: "Allow DevDock on this tab",
+    contexts: ["page"],
+    documentUrlPatterns: ["https://*/*", "http://*/*"],
+  });
   for (const [id, title] of [
     ["json", "Format selected JSON"],
     ["convert", "Convert selected text"],
@@ -9,6 +15,14 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 chrome.contextMenus.onClicked.addListener(
   async ({ menuItemId, selectionText }, tab) => {
+    if (menuItemId === "grant-tab" && tab) {
+      // A user-invoked context menu action grants Chrome's temporary activeTab permission.
+      await chrome.sidePanel.open({ windowId: tab.windowId });
+      chrome.runtime
+        .sendMessage({ type: "tab-granted", windowId: tab.windowId })
+        .catch(() => {});
+      return;
+    }
     if (!selectionText || !tab) return;
     const opening = chrome.sidePanel.open({ windowId: tab.windowId });
     await chrome.storage.session.set({

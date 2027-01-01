@@ -1,6 +1,7 @@
+import { accountFeature, lockedFeature } from "./access.js";
 import { watchButton, watchKey } from "./alerts.js";
 import { generateRandomApi } from "./random-api.js";
-import { api } from "./backend.js";
+import { api, SignInRequired } from "./backend.js";
 import {
   json,
   parse,
@@ -67,9 +68,36 @@ function inbox(c) {
     stop();
     tick();
     const version = ++epoch;
-    boxView.replaceChildren();
+    boxView.replaceChildren(p(create ? "Creating inbox…" : "Checking inbox…"));
     const root = guest ? "guest-mail" : "temp-mail";
-    const data = await api(root, create ? {} : undefined);
+    let data;
+    try {
+      data = await api(root, create ? {} : undefined);
+    } catch (error) {
+      if (signal.aborted || epoch !== version) return;
+      boxView.replaceChildren(p(error.message));
+      if (error instanceof SignInRequired) {
+        boxView.replaceChildren(
+          lockedFeature(
+            c,
+            "My inbox",
+            null,
+            "My inbox requires an account. Guest inbox works without signing in.",
+          ),
+        );
+      } else if (!localStorage.localOnly) {
+        const site = el("a", "outline", "Check website connection");
+        site.href = WEBSITE;
+        site.target = "_blank";
+        site.rel = "noopener noreferrer";
+        // Recheck first in case a create request succeeded before disconnecting.
+        boxView.append(
+          site,
+          button("Retry inbox", () => open(guest)),
+        );
+      }
+      return;
+    }
     if (signal.aborted || epoch !== version) return;
     const box = create && !guest ? data : data.mailbox;
     boxView.replaceChildren();
@@ -805,6 +833,8 @@ function assistant(c) {
       }
       return redact(reply);
     }),
+  );
+  c.addLocal(
     button("Local conversations", async () => show(await history())),
     button("Clear conversations", () => store("chat", [])),
   );
@@ -818,5 +848,11 @@ export function website(id, c) {
     );
     return;
   }
-  ({ mail: inbox, hooks, issues, ai: assistant })[id](c);
+  if (id === "mail") return inbox(c);
+  const [title, render] = {
+    hooks: ["Webhooks & Mock APIs", hooks],
+    issues: ["Issues & Debugging", issues],
+    ai: ["AI Assistant", assistant],
+  }[id];
+  return accountFeature({ ...c, addLocal: add }, title, render);
 }

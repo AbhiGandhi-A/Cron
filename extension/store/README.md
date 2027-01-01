@@ -5,7 +5,7 @@ Upload the extension package from `extension/public/devdock.zip` after running `
 | Field | Value |
 | --- | --- |
 | Title from package | DevDock |
-| Version | 0.3.1 |
+| Version | 0.3.11 |
 | Summary from package | Test APIs, format JSON, inspect network requests and check temporary email in a Chrome side panel. |
 | Description | Copy [description.txt](description.txt) |
 | Category | Developer Tools |

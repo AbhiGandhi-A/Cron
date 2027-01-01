@@ -1,6 +1,7 @@
+import { lockedFeature } from "./access.js";
 import { generateRandomApi } from "./random-api.js";
 import { importCollection, exportCollection, operations } from "./formats.js";
-import { api } from "./backend.js";
+import { api, publicApiUrl } from "./backend.js";
 import {
   parse,
   json,
@@ -85,13 +86,17 @@ export function tester(c) {
     installed,
     add,
     go,
-    load,
     store,
     state,
     signal,
     p,
     toast,
   } = c;
+  async function load(key) {
+    const rows = await c.load(key);
+    if (!["requests", "templates", "collection"].includes(key)) return rows;
+    return rows.map(row => ({ ...row, url: publicApiUrl(row.url) }));
+  }
   const method = select("HTTP method", [
     "GET",
     "POST",
@@ -217,9 +222,11 @@ export function tester(c) {
   function apply(r) {
     method.value = r.method || "GET";
     if (!method.value) throw Error("Unsupported method");
-    if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(r.url))
+    if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(r.url)) {
       mode.value = "Direct browser";
-    url.value = r.url || "";
+      mode.onchange?.();
+    }
+    url.value = publicApiUrl(r.url) || "";
     headers.value = json(r.headers || {});
     params.value = r.params || "";
     body.value = pretty(r.body ?? "");
@@ -235,6 +242,10 @@ export function tester(c) {
     );
   async function execute() {
     remote();
+    if (!access.hidden && mode.value === "Website server") {
+      access.scrollIntoView({ block: "nearest" });
+      return;
+    }
     const req = request(),
       u = http(req.url);
     const direct = mode.value === "Direct browser";
@@ -497,11 +508,54 @@ export function tester(c) {
       -20000,
     );
   }
+  const access = el("div", "stack");
+  access.hidden = true;
+  let accessVersion = 0;
+  async function checkAccess(generate = false) {
+    const version = ++accessVersion;
+    access.hidden = true;
+    if (
+      !installed ||
+      localStorage.localOnly ||
+      (!generate && mode.value === "Direct browser")
+    )
+      return;
+    try {
+      const session = await api("auth/session");
+      if (signal.aborted || version !== accessVersion) return;
+      if (session?.user) {
+        if (generate) await generateRandomApi(c);
+        return;
+      }
+      if (!generate && mode.value !== "Website server") return;
+      access.replaceChildren(
+        lockedFeature(
+          c,
+          generate ? "Generate random API" : "Website server",
+          null,
+          "Sign in to use this feature. Direct browser requests are available as a guest.",
+        ),
+      );
+      access.hidden = false;
+    } catch (error) {
+      if (!signal.aborted && version === accessVersion) toast(error.message);
+    }
+  }
+  mode.onchange = () => checkAccess();
+  c.view.parentElement.addEventListener("session-change", () => checkAccess(), {
+    signal,
+  });
+  if (installed && !localStorage.localOnly) checkAccess();
   add(
     ...(installed
-      ? [button("Generate random API", () => generateRandomApi(c))]
+      ? [
+          button("Generate random API", () =>
+            localStorage.localOnly ? remote() : checkAccess(true),
+          ),
+        ]
       : []),
     mode,
+    access,
     method,
     url,
     group(

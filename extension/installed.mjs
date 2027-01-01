@@ -16,6 +16,9 @@ try {
   panel.setDefaultTimeout(4000);
   const errors = [];
   panel.on("pageerror", (e) => errors.push(e.message));
+  const legacy =
+    "https://cron-job-free.vercel.app/api/public/api_" + "a".repeat(32);
+  const updated = legacy.replace("cron-job-free.vercel.app", "cronjobs.site");
   const fixtures = {
     "auth/session": {},
     "auth/csrf": { csrfToken: "fixture-token" },
@@ -32,7 +35,9 @@ try {
       requests: [{ _id: "test", method: "POST", body: { ok: true } }],
     },
     "generated-apis": {
-      apis: [{ id: "abc", name: "Example API", isActive: true }],
+      apis: [
+        { id: "abc", name: "Example API", publicUrl: legacy, isActive: true },
+      ],
     },
     "ai/issues": {
       issues: [
@@ -52,6 +57,10 @@ try {
     "temp-mail/messages/123/read": { read: true },
     "api-tester": { httpStatus: 200, responseBody: "example" },
   };
+  let registrations = 0;
+  let sessionCount = 0,
+    stallSession = false;
+  let failGuest = true;
   await context.route(/^https?:/, (route) => {
     if (new URL(route.request().url()).pathname === "/fixture")
       return route.fulfill({
@@ -59,6 +68,21 @@ try {
         body: "<title>QA</title><h1>Page</h1><img><input type=email><input autocomplete=one-time-code><input name=name><input type=password autocomplete=new-password>",
       });
     const path = new URL(route.request().url()).pathname.slice(5);
+    if (path === "auth/session") {
+      sessionCount++;
+      if (stallSession) return;
+    }
+    if (path === "auth/register") {
+      registrations++;
+      return route.fulfill({
+        status: 400,
+        json: { error: "Email already registered" },
+      });
+    }
+    if (path === "auth/signout") {
+      fixtures["auth/session"] = {};
+      return route.fulfill({ json: { url: "/" } });
+    }
     if (path === "auth/callback/credentials") {
       const form = new URLSearchParams(route.request().postData());
       assert.equal(form.get("csrfToken"), "fixture-token");
@@ -67,13 +91,17 @@ try {
       fixtures["auth/session"] = { user: { email: form.get("email") } };
       return route.fulfill({ json: { url: "/" } });
     }
+    if (path === "guest-mail" && failGuest) {
+      failGuest = false;
+      return route.abort("failed");
+    }
     if (path === "generated-apis" && route.request().method() === "POST") {
       const data = route.request().postDataJSON();
       assert.equal(data.authMode, "public");
       assert.deepEqual(data.methods, ["GET"]);
       assert.equal(data.source.body.products.length, 5);
       return route.fulfill({
-        json: { api: { publicUrl: "https://example.com/api/public/sample" } },
+        json: { api: { publicUrl: legacy } },
       });
     }
     return fixtures[path]
@@ -92,8 +120,59 @@ try {
     ),
     "index.html",
   );
+  const protectedCalls = [];
+  panel.on("request", (request) => {
+    if (/\/api\/(temp-mail|generated-apis)/.test(request.url()))
+      protectedCalls.push(request.method());
+  });
+  await click("Temp Mail");
+  await click("My inbox");
+  await panel.getByText(/My inbox requires an account/).waitFor();
+  await click("Back to tools");
+  await click("Webhooks & Mock APIs");
+  await panel.locator(".locked-preview[inert]").waitFor();
+  await click("Sign up");
+  await panel.getByPlaceholder("Full name").waitFor();
+  await click("Create account");
+  await panel.getByRole("alert").filter({ hasText: "Enter a name" }).waitFor();
+  await panel.getByPlaceholder("Full name").fill("Test User");
+  await panel.getByPlaceholder("Email", { exact: true }).fill("test@localhost");
+  await click("Create account");
+  await panel.getByRole("alert").filter({ hasText: "valid email" }).waitFor();
+  await panel
+    .getByPlaceholder("Email", { exact: true })
+    .fill("Demo@example.com");
+  await panel.getByPlaceholder("Password", { exact: true }).fill("short");
+  await click("Create account");
+  await panel.getByRole("alert").filter({ hasText: "12 to 128" }).waitFor();
+  assert.equal(registrations, 0);
+  await panel
+    .getByPlaceholder("Password", { exact: true })
+    .fill("test-only-password");
+  await click("Create account");
+  await panel.getByText(/already registered/).waitFor();
+  assert.equal(registrations, 1);
+  assert.equal(
+    await panel.getByPlaceholder("Email", { exact: true }).inputValue(),
+    "demo@example.com",
+  );
+  assert.equal(
+    await panel.getByPlaceholder("Password", { exact: true }).inputValue(),
+    "",
+  );
+  await panel.getByRole("button", { name: "Sign in", exact: true }).waitFor();
+  for (const tool of ["Issues & Debugging", "AI Assistant", "API Tester"]) {
+    await click("Back to tools");
+    await click(tool);
+    await panel.locator(".access-lock svg").waitFor();
+  }
+  await panel.locator("select").first().selectOption("Direct browser");
+  await panel.locator(".access-card").waitFor({ state: "hidden" });
+  await click("Generate random API");
+  await panel.locator(".access-card").waitFor();
+  assert.deepEqual(protectedCalls, []);
   const sessionRequest = panel.waitForRequest("**/api/auth/session");
-  await click("Account / Sign in");
+  await click("Sign in");
   await panel
     .getByPlaceholder("Email", { exact: true })
     .fill("demo@example.com");
@@ -102,20 +181,51 @@ try {
     .fill("test-only-password");
   await click("Sign in");
   await panel.getByText("Signed in as demo@example.com").waitFor();
+  const accountFooter = panel.locator("footer .account");
+  assert.equal(await accountFooter.innerText(), "demo@example.com");
+  const longName = "Demo Developer With A Very Long Display Name";
+  fixtures["auth/session"].user.name = longName;
+  await click("Refresh session");
+  await accountFooter.getByText(longName).waitFor();
+  await panel.setViewportSize({ width: 320, height: 760 });
+  assert(
+    await panel
+      .locator("footer")
+      .evaluate((f) => f.scrollWidth <= f.clientWidth),
+  );
+  await panel.setViewportSize({ width: 1000, height: 850 });
+  await panel.reload();
+  await accountFooter.getByText(longName).waitFor();
+  await click(longName);
   await click("Back to tools");
   await click("Temp Mail");
   await click("Guest inbox");
+  await panel.getByText(/Cannot connect to/).waitFor();
+  await click("Retry inbox");
   await click("Test mail");
   await panel.getByText("Hello!").waitFor();
   await click("Back to tools");
   await click("API Tester");
   assert.equal(await panel.locator("main a").count(), 0);
+  const savedSession = fixtures["auth/session"];
+  const requestUrl = panel.getByPlaceholder("https://example.com");
+  await requestUrl.fill("https://example.com/draft");
+  fixtures["auth/session"] = {};
+  await panel.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await panel.locator(".access-card").waitFor();
+  await accountFooter.getByText("Account / Sign in").waitFor();
+  fixtures["auth/session"] = savedSession;
+  await panel.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await accountFooter.getByText(longName).waitFor();
+  await panel.locator(".access-card").waitFor({ state: "hidden" });
+  assert.equal(await requestUrl.inputValue(), "https://example.com/draft");
   panel.once("dialog", (d) => d.accept());
   await click("Generate random API");
   await panel.waitForFunction(
-    () =>
+    (expected) =>
       document.querySelector('input[placeholder="https://example.com"]')
-        ?.value === "https://example.com/api/public/sample",
+        ?.value === expected,
+    updated,
   );
   await panel
     .getByPlaceholder("https://example.com")
@@ -206,7 +316,10 @@ try {
   await click("Watch requests");
   await panel.getByText("Requests · 1").waitFor();
   await click("List APIs");
-  await panel.getByText("Example API", { exact: true }).waitFor();
+  await panel.getByText("Example API", { exact: true }).click();
+  await panel.getByText(updated, { exact: true }).waitFor();
+  await click("Test API");
+  assert.equal(await requestUrl.inputValue(), updated);
   await home("Issues & Debugging");
   await click("Find issues");
   await panel.getByText(/Failed request × 1/).waitFor();
@@ -289,8 +402,29 @@ try {
       await panel.evaluate(async () => chrome.storage.sync.get("toolbox"))
     ).toolbox.favorites.includes("json"),
   );
+  await click(longName);
+  await panel.getByText("Signed in as demo@example.com").waitFor();
+  stallSession = true;
+  const before = sessionCount;
+  await click("Refresh session");
+  await panel.getByText(/Session check timed out/).waitFor({ timeout: 14000 });
+  stallSession = false;
+  await panel.evaluate(() => {
+    for (let i = 0; i < 5; i++) window.dispatchEvent(new Event("focus"));
+  });
+  await panel.waitForTimeout(600);
+  assert.equal(sessionCount, before + 1);
+  assert.equal(await accountFooter.textContent(), longName);
+  await click("Refresh session");
+  await panel.getByText("Signed in as demo@example.com").waitFor();
+  console.log("Timeout, cooldown and explicit recovery passed");
+  panel.once("dialog", (d) => d.accept());
+  await click("Sign out");
+  await accountFooter.getByText("Account / Sign in").waitFor();
+  await panel.getByText("Guest mode").waitFor();
   await click("Privacy");
   await click("Local-only mode off");
+  await accountFooter.getByText("Local only").waitFor();
   await home("Temp Mail");
   await click("Guest inbox");
   await panel.getByText("Local-only mode is enabled").waitFor();

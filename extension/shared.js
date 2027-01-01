@@ -80,15 +80,27 @@ export async function clearDB() {
   for (const k of await keys())
     if (String(k).startsWith("toolbox/")) await del(k);
 }
+export class SiteAccessRequired extends Error {
+  constructor(tabId) {
+    super("DevDock needs access to this tab.");
+    this.tabId = tabId;
+  }
+}
 export async function tab() {
   if (!globalThis.chrome?.runtime?.id)
     throw Error("Install the extension to inspect tabs.");
   const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!t?.url || !/^https?:/.test(t.url))
+  if (!t?.id) throw Error("Open a website in this window first.");
+  if (!t.url) throw new SiteAccessRequired(t.id);
+  const { hostname: host, protocol, pathname } = new URL(t.url);
+  if (
+    !["http:", "https:"].includes(protocol) ||
+    host === "chromewebstore.google.com" ||
+    (host === "chrome.google.com" && pathname.startsWith("/webstore"))
+  )
     throw Error(
-      "Click the extension icon on a normal website to grant access.",
+      "Chrome blocks inspection here. Switch to a regular HTTP or HTTPS website.",
     );
-  const host = new URL(t.url).hostname;
   if (
     (localStorage.excluded || "")
       .split(/[\s,]+/)

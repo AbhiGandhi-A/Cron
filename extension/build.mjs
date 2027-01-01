@@ -15,6 +15,10 @@ const url = new URL(
     config.NEXTAUTH_URL ||
     "https://cronjobs.site",
 );
+// Older deployment environments may still point to the retired website.
+if (url.hostname === "cron-job-free.vercel.app") {
+  url.href = "https://cronjobs.site";
+}
 if (
   url.protocol !== "https:" &&
   !(
@@ -27,7 +31,7 @@ if (
 const manifest = {
   manifest_version: 3,
   name: "DevDock",
-  version: "0.3.1",
+  version: "0.3.11",
   description:
     "Test APIs, format JSON, inspect network requests and check temporary email in a Chrome side panel.",
   minimum_chrome_version: "116",

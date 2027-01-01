@@ -188,22 +188,16 @@ try {
   };
   const post = (path, data) =>
     context.request.post(origin + "/api/" + path, { data });
-  const registration = await post("auth/register", {
-    email,
-    password,
-    name: "Integration QA",
-  });
-  assert.equal(registration.status(), 201);
-  const { csrfToken } = await (
-    await context.request.get(origin + "/api/auth/csrf")
-  ).json();
-  const login = await context.request.post(
-    origin + "/api/auth/callback/credentials",
-    { form: { csrfToken, password, email, json: "true" } },
-  );
-  assert.equal(login.status(), 200);
-  await click("Account / Sign in");
+  await click("Temp Mail");
+  await click("My inbox");
+  await wait("My inbox requires an account");
+  await click("Sign up");
+  await panel.getByPlaceholder("Full name").fill("Integration QA");
+  await panel.getByPlaceholder("Email", { exact: true }).fill(email);
+  await panel.getByPlaceholder("Password", { exact: true }).fill(password);
+  await click("Create account");
   await wait("Signed in as " + email);
+  await panel.locator("footer .account").getByText("Integration QA").waitFor();
   console.log(
     "Website registration, credential sign-in and extension session passed",
   );
