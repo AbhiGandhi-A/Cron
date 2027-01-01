@@ -1,4 +1,5 @@
 import { get, set, del, keys } from "idb-keyval";
+import { createElement, Download } from "lucide";
 export const json = (x) => JSON.stringify(x, null, 2);
 export const parse = JSON.parse;
 export const encode = encodeURIComponent;
@@ -172,6 +173,45 @@ export function ui(ctx) {
   let last = "";
   function structuredPreview(value) {
     const root = el("div", "structured-preview");
+    const images = [];
+    const collect = (x) => {
+      if (!x || typeof x !== "object") return;
+      if (Array.isArray(x)) {
+        for (const item of x) collect(item);
+        return;
+      }
+      const src =
+        typeof x.src === "string" && /^https?:\/\//i.test(x.src)
+          ? x.src
+          : typeof x.url === "string" &&
+              /\.(?:avif|gif|jpe?g|png|svg|webp)(?:[?#]|$)/i.test(x.url)
+            ? x.url
+            : null;
+      if (src && !images.includes(src)) images.push(src);
+      for (const item of Object.values(x)) collect(item);
+    };
+    collect(value);
+    async function imageBlob(src) {
+      if (
+        globalThis.chrome?.permissions?.request &&
+        !(await chrome.permissions.request({
+          origins: [new URL(src).origin + "/*"],
+        }))
+      )
+        throw Error("Download permission declined.");
+      const response = await fetch(src, { credentials: "omit" });
+      if (!response.ok)
+        throw Error("Image download failed (" + response.status + ").");
+      return response.blob();
+    }
+    async function saveImage(src) {
+      const blob = await imageBlob(src);
+      const url = new URL(src);
+      const name =
+        url.pathname.split("/").pop()?.replace(/[^\w.-]+/g, "-") || "image";
+      const ext = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "bin";
+      download(name.includes(".") ? name : name + "." + ext, blob);
+    }
     const primitive = (x) => {
       if (x === null) return el("span", "structured-null", "null");
       if (typeof x === "string" && /^https?:\/\//i.test(x)) {
@@ -202,11 +242,17 @@ export function ui(ctx) {
             ? x.url
             : null;
       if (src) {
+        const wrap = el("div", "structured-image-wrap");
         const image = el("img", "structured-image");
         image.src = src;
         image.alt = typeof x.alt === "string" ? x.alt : "Preview";
         image.onerror = () => image.remove();
-        card.append(image);
+        const save = btn("", () => saveImage(src), "image-download");
+        save.setAttribute("aria-label", "Download image");
+        save.title = "Download image";
+        save.append(createElement(Download));
+        wrap.append(image, save);
+        card.append(wrap);
       }
       const fields = el("div", "structured-fields");
       for (const [key, item] of Object.entries(x)) {
@@ -218,6 +264,27 @@ export function ui(ctx) {
       return card;
     };
     root.append(render(value));
+    if (images.length) {
+      const all = btn(
+        "Download all images",
+        async () => {
+          const origins = [
+            ...new Set(images.map((src) => new URL(src).origin)),
+          ];
+          if (
+            globalThis.chrome?.permissions?.request &&
+            !(await chrome.permissions.request({
+              origins: origins.map((origin) => origin + "/*"),
+            }))
+          )
+            throw Error("Download permission declined.");
+          for (const src of images) await saveImage(src);
+          toast("Downloaded " + images.length + " images");
+        },
+        "outline",
+      );
+      root.append(all);
+    }
     const raw = el("pre", "raw-json", last);
     raw.hidden = true;
     const toggle = button("Show JSON");

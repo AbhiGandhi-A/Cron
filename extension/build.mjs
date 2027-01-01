@@ -31,7 +31,7 @@ if (
 const manifest = {
   manifest_version: 3,
   name: "DevDock",
-  version: "0.3.17",
+  version: "0.3.18",
   description:
     "Test APIs, format JSON, inspect network requests and check temporary email in a Chrome side panel.",
   minimum_chrome_version: "116",
